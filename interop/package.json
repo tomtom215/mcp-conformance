@@ -8,12 +8,12 @@
     "@modelcontextprotocol/express": "2.0.2",
     "@modelcontextprotocol/node": "2.1.2",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "@modelcontextprotocol/server-everything": "2026.8.31",
     "cors": "2.8.6",
     "express": "5.3.0",
     "sdk-2025-06-18": "npm:@modelcontextprotocol/sdk@1.13.0",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "zod": "4.6.7"
   }
 }
