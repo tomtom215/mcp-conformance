@@ -124,7 +124,7 @@ const FALSIFIERS: &[Falsifier] = &[
         gate: "register-currency",
         runner: Runner::Xtask,
         file: "docs/plan/01-ecosystem-context.md",
-        edit: Edit::Replace("| Verified | 2026-08-24 |", "| Verified | 2026-02-30 |"),
+        edit: Edit::Replace("| Verified | 2026-11-19 |", "| Verified | 2026-02-30 |"),
         expect: "2026-02-30",
     },
     Falsifier {

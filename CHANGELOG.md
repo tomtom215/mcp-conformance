@@ -11,6 +11,15 @@ Pre-1.0, minor releases may contain breaking changes; entries say so explicitly.
 
 ## [Unreleased]
 
+**This release adds one variant to a public enum of `mcp-reference-host`**, which
+pre-1.0 SemVer permits in a minor release ([STABILITY.md](STABILITY.md) says what counts as
+breaking). Verdicts, report formats and the recorder are unchanged; the one break below is
+stated again in its entry.
+
+| Surface | Change | Migration |
+|---------|--------|-----------|
+| Rust API | `mcp_reference_host::run::CallPolicy` gains the variant `EchoInputSchema` (the plan for the suite's `json-schema-2020-12-preservation` scenario); the enum is exhaustive, so a `match` over it without a wildcard arm stops compiling | Add an arm, or a wildcard; the host's own `main` and tests are the only matches in this repository |
+
 ### Added
 
 - **The official suite's `json-schema-2020-12-preservation` client scenario passes.**
@@ -89,7 +98,10 @@ Pre-1.0, minor releases may contain breaking changes; entries say so explicitly.
   (`windows-*` duplicates from process-wrap 11; the sha2 and getrandom entries removed),
   and its `ignore` for RUSTSEC-2026-0543 (chrono, unmaintained) is now a note, because
   under config v2 that check never reached a transitive crate and the entry only drew a
-  warning.
+  warning. `@playwright/test` 1.64.1 → 1.65.1 (the visual suite): twenty screenshot
+  baselines re-taken from the CI runner — the eight report pages for the vendored schema's
+  new commit in their `schema` link (801 to 819 pixels each), and twelve workbench pages
+  for the new Chromium's checkbox outline (147 pixels on the library view).
 - **The cross-architecture job runs the QEMU user-mode binaries by their Debian names**
   (`qemu-s390x`, `qemu-ppc`, from the `qemu-user` package) and the hints follow
   (`.cargo/config.toml`, `xtask/src/cross_arch.rs`, `scheduled.yml`).
