@@ -109,7 +109,9 @@ Pre-1.0, minor releases may contain breaking changes; entries say so explicitly.
   rustls 0.23.48 deprecates `rustls::crypto::ring::default_provider()` for lacking
   post-quantum key exchange; `aws-lc-rs` fails this repository's licence allowlist and
   needs a C toolchain, so the deprecation is expected at the one call site with the reason
-  beside it (`crates/mcp-trace-capture/src/http/connect.rs`).
+  beside it (`crates/mcp-trace-capture/src/http/connect.rs`). The crate's `rustls` floor is
+  `0.23.48` for the same reason: below it the expectation is unfulfilled, which the floors
+  job showed on the first push of this change.
 
 ### Security
 

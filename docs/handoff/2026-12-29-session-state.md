@@ -21,7 +21,9 @@ exposes, with every figure traced to a command.
    rustdoc, `cargo deny`); the Windows and macOS legs, the floors job (nightly is not installed
    here) and the cross-architecture job were not run. If the floors job fails, the manifests
    changed this session are `http >= 1.2` (reference host, now feature `http` rather than
-   `oauth`), `nix >= 0.32`, `jsonschema >= 0.60.1, < 0.68`, `rmcp >= 3.17.0, < 4`.
+   `oauth`), `nix >= 0.32`, `jsonschema >= 0.60.1, < 0.68`, `rmcp >= 3.17.0, < 4`,
+   `rustls >= 0.23.48` (the first push's floors run failed below it: the `deprecated`
+   expectation in `connect.rs` is unfulfilled at `0.23.46`).
 2. **The everything server's next work item is fixed by measurement:** the official suite
    `0.2.0` scores it **95 passing / 14 failing / 2 warnings over 37 `2026-07-28` scenarios**
    (`conformance/draft-readiness.json`), and the fourteen are one cause, the SEP-2322 and
