@@ -86,6 +86,10 @@ impl ServerHandler for ProbeServer {
 #[tokio::test]
 // SEP-2577 deprecates Roots; `2025-11-25` still requires it.
 #[allow(deprecated)]
+// The client handle holds rmcp 3.17.0's `Peer`, whose `std::sync::Mutex` makes
+// clippy's `significant_drop_tightening` read it as a lock to drop early; the
+// test uses it to its end.
+#[allow(clippy::significant_drop_tightening)]
 async fn roots_and_url_elicitation_flow_through_the_real_trait_dispatch() {
     let observed = Arc::new(Observed::default());
     let probe = ProbeServer {

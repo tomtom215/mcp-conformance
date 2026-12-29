@@ -14,19 +14,19 @@ all-features = true
 # ---------------------------------------------------------------------------
 [advisories]
 version = 2
-ignore = [
-    # An "unmaintained" notice (informational; no vulnerability is described),
-    # published 2026-09-14 and added to the database 2026-11-17, affecting every
-    # version, so there is nothing to upgrade to. chrono 0.4.45 is in this tree
-    # only as a dependency of rmcp (measured with `cargo tree -i chrono` on
-    # 2026-11-21, at rmcp 3.10.0): it reaches the everything server and the
-    # reference host, and no code of ours calls it. The validator, the recorder
-    # and `mcp-conformance` link rmcp only in their tests. rmcp's newest release
-    # that day, 3.11.0, still requires chrono, so the remedy is upstream's: this
-    # entry goes when an rmcp release drops it. On a clock, not forever:
-    # docs/plan/deferrals.json row `chrono-unmaintained`.
-    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained (informational); it is here only through rmcp, whose newest release still requires it" },
-]
+# RUSTSEC-2026-0543, "chrono is unmaintained" (informational; published
+# 2026-09-14, in the database since 2026-11-17, every version affected), is not
+# ignored here because it is never detected here: under `version = 2` this
+# check reads `unmaintained` advisories for workspace crates only, and an
+# `ignore` entry for it (carried 2026-11-19 to 2026-12-29) only drew the
+# `advisory-not-detected` warning. chrono 0.4.46 is in the tree solely through
+# oauth2 5.0, which rmcp's `auth` feature brings for the reference host's
+# `oauth` feature (`cargo tree --all-features --target all -i chrono`,
+# 2026-12-29); the default builds have none, since rmcp 3.12.0 made its own
+# chrono optional and the workspace takes rmcp without default features. The
+# scheduled `cargo audit` reports the notice and exits 0. On a clock:
+# docs/plan/deferrals.json row `chrono-unmaintained`.
+ignore = []
 yanked = "deny"
 
 # ---------------------------------------------------------------------------
@@ -83,24 +83,39 @@ skip = [
     # record a remote server. Collapses when ring moves; the pins are exact.
     { crate = "getrandom@0.2.17", reason = "ring 0.17 (mcp-trace-capture's TLS provider) still requires getrandom 0.2" },
     { crate = "windows-sys@0.52.0", reason = "ring 0.17 (mcp-trace-capture's TLS provider) still requires windows-sys 0.52" },
-    # Introduced 2026-10-13 by the validator's JSON Schema engine (ADR-0020):
-    # jsonschema 0.58 takes ahash 0.8 with its default features, whose
-    # `runtime-rng` requires getrandom 0.3 (and, on UEFI targets only, r-efi 5),
-    # where proptest and rmcp have moved to getrandom 0.4. Not switchable from
-    # this workspace: Cargo features are additive and the request is jsonschema's.
-    # A runtime dependency of mcp-trace-validator; the random hash seeds it
-    # supplies never reach a report, whose schema findings are sorted. Collapses
-    # when ahash or jsonschema moves; the pins are exact.
-    { crate = "getrandom@0.3.4", reason = "ahash 0.8 (jsonschema's, default features) requires getrandom 0.3" },
-    { crate = "r-efi@5.3.0", reason = "getrandom 0.3's UEFI backend, alongside getrandom 0.4's r-efi 6" },
+    # Introduced 2026-12-29 by `cargo update` moving rmcp to 3.17.0, whose child
+    # process transport takes process-wrap 11 and with it the `windows` crate at
+    # 0.101 — windows-core, -implement, -interface, -link, -result, -strings and
+    # -sys all at 0.101.0 — while the rest of the tree is a line behind: mio
+    # 1.2.6 and socket2 0.6.7 (tokio's) on windows-sys 0.61, parking_lot_core
+    # 0.9.12 on windows-link 0.2, and chrono 0.4.46 (oauth2's, the reference
+    # host's opt-in `oauth` feature) on iana-time-zone 0.1.65, which carries the
+    # windows-core 0.62 family. Runtime dependencies of the Windows builds we
+    # ship (release.yml: x86_64-pc-windows-msvc), of code that reads the system
+    # time zone or spawns a child, nothing we call with untrusted input. Not
+    # switchable from here: each requirement is its dependant's. Collapses as
+    # mio, socket2, parking_lot_core and iana-time-zone move; the pins are exact.
+    { crate = "windows-sys@0.61.2", reason = "mio 1.2 and socket2 0.6 (tokio's) still require windows-sys 0.61 where process-wrap 11 (rmcp 3.17) brought 0.101" },
+    { crate = "windows-link@0.2.1", reason = "parking_lot_core 0.9, chrono 0.4 and windows-core 0.62 still require windows-link 0.2 where process-wrap 11 (rmcp 3.17) brought 0.101" },
+    { crate = "windows-core@0.62.2", reason = "iana-time-zone 0.1 (chrono's, for oauth2 5.0) still requires windows-core 0.62 where process-wrap 11 (rmcp 3.17) brought 0.101" },
+    { crate = "windows-implement@0.60.2", reason = "windows-core 0.62, for iana-time-zone 0.1 (chrono's, for oauth2 5.0)" },
+    { crate = "windows-interface@0.59.3", reason = "windows-core 0.62, for iana-time-zone 0.1 (chrono's, for oauth2 5.0)" },
+    { crate = "windows-result@0.4.1", reason = "windows-core 0.62, for iana-time-zone 0.1 (chrono's, for oauth2 5.0)" },
+    { crate = "windows-strings@0.5.1", reason = "windows-core 0.62, for iana-time-zone 0.1 (chrono's, for oauth2 5.0)" },
+    # Removed 2026-12-29: the getrandom 0.3 / r-efi 5 split introduced
+    # 2026-10-13 by jsonschema's ahash has collapsed — the lock (jsonschema
+    # 0.67.0) carries getrandom 0.2 (ring) and 0.4 only, and r-efi 7 only, so
+    # cargo-deny's unmatched-skip warning correctly retired both skips.
     # Introduced 2026-11-20 by mcp-reference-host's opt-in `oauth` feature (the
     # `--oauth-conformance` mode the gate runs the official suite's `auth/*`
     # client scenarios with). It enables rmcp's `auth`, whose OAuth client is the
     # `oauth2` crate: 5.0.0, published 2025-01-21 and still the newest, sits on
     # the previous line of five crates the rest of this tree has moved past —
-    # rand 0.8 (rmcp, proptest: 0.10), sha2 0.10 with its digest 0.10 /
-    # block-buffer 0.10 / crypto-common 0.1 / cpufeatures 0.2 (rmcp: sha2 0.11),
-    # thiserror 1 (rmcp: 2) and base64 0.22 (rmcp, reqwest: 0.23). Not switchable
+    # rand 0.8 (rmcp, proptest: 0.10), cpufeatures 0.2 (via sha2 0.10; chacha20
+    # 0.10: 0.3), thiserror 1 (rmcp: 2) and base64 0.22 (rmcp, reqwest: 0.23). The sha2 0.10 / digest 0.10 / block-buffer 0.10 / crypto-common 0.1
+    # skips were removed 2026-12-29: rmcp 3.15.0 made its sha2 optional, so
+    # oauth2's is the only sha2 in the lock and cargo-deny's unnecessary-skip
+    # warning correctly retired them. Not switchable
     # from here: the requirements are oauth2's. Runtime dependencies, but of the
     # reference host only and only when built with `--features oauth`, which is
     # in neither `default` nor `cli`: `cargo install mcp-reference-host` does not
@@ -111,10 +126,6 @@ skip = [
     # Collapses when oauth2 moves; the pins are exact.
     { crate = "rand@0.8.8", reason = "oauth2 5.0 (rmcp's `auth`, the reference host's opt-in `oauth` feature) requires rand 0.8" },
     { crate = "rand_core@0.6.4", reason = "rand 0.8, for oauth2 5.0 (the reference host's opt-in `oauth` feature)" },
-    { crate = "sha2@0.10.9", reason = "oauth2 5.0 (the reference host's opt-in `oauth` feature) requires sha2 0.10, for PKCE S256" },
-    { crate = "digest@0.10.7", reason = "sha2 0.10, for oauth2 5.0 (the reference host's opt-in `oauth` feature)" },
-    { crate = "block-buffer@0.10.4", reason = "digest 0.10, for oauth2 5.0 (the reference host's opt-in `oauth` feature)" },
-    { crate = "crypto-common@0.1.7", reason = "digest 0.10, for oauth2 5.0 (the reference host's opt-in `oauth` feature)" },
     { crate = "cpufeatures@0.2.17", reason = "sha2 0.10, for oauth2 5.0 (the reference host's opt-in `oauth` feature)" },
     { crate = "thiserror@1.0.69", reason = "oauth2 5.0 (the reference host's opt-in `oauth` feature) requires thiserror 1" },
     { crate = "thiserror-impl@1.0.69", reason = "thiserror 1, for oauth2 5.0 (the reference host's opt-in `oauth` feature)" },

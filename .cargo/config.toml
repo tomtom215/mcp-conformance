@@ -11,15 +11,20 @@ xtask = "run -p xtask --"
 # and confirm the canonical form, the JSON/JUnit reports, and the golden corpus
 # are byte-identical there. The two big-endian targets — s390x (64-bit) and
 # powerpc (32-bit) — run under qemu-user and need this linker + runner; `-L`
-# points qemu at each cross sysroot for the dynamic loader and libc. The i686
+# points qemu at each cross sysroot for the dynamic loader and libc. The
+# runner is the `qemu-user` package's dynamically linked binary (`qemu-s390x`,
+# `qemu-ppc`): on Ubuntu 26.04, which `ubuntu-latest` became in December 2026,
+# `qemu-user-static` is a virtual package with no installation candidate
+# (scheduled run 52236376541, 2026-12-28), and the static binary was never
+# needed — qemu itself runs on the host; `-L` supplies the guest's libraries. The i686
 # (32-bit little-endian) leg needs NO entry here — the host `cc` links it with
 # `-m32` and the binary runs natively via multilib. Paths are the Debian/Ubuntu
 # cross-package layout; the gate skips a target loudly when its toolchain is
 # absent, and the CI matrix installs exactly these packages.
 [target.s390x-unknown-linux-gnu]
 linker = "s390x-linux-gnu-gcc"
-runner = ["qemu-s390x-static", "-L", "/usr/s390x-linux-gnu"]
+runner = ["qemu-s390x", "-L", "/usr/s390x-linux-gnu"]
 
 [target.powerpc-unknown-linux-gnu]
 linker = "powerpc-linux-gnu-gcc"
-runner = ["qemu-ppc-static", "-L", "/usr/powerpc-linux-gnu"]
+runner = ["qemu-ppc", "-L", "/usr/powerpc-linux-gnu"]

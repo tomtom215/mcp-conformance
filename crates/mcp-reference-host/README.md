@@ -87,20 +87,22 @@ What the library contains:
   `base64` with it, which `cargo install mcp-reference-host` should not pay
   for.
 
-  At the pinned suite 0.1.16, 19 of its 22 `auth/*` scenarios pass and are
-  gated by `cargo xtask conformance`. `auth/2025-03-26-oauth-metadata-backcompat`
-  fails (the scenario's metadata carries an `issuer` that does not match where
-  it was fetched from, which RFC 8414 says must not be used and rmcp refuses);
-  `auth/client-credentials-jwt` and `auth/cross-app-access-complete-flow`
-  (both suite extensions) are not implemented and not run.
+  At the pinned suite 0.2.0, 28 of its 33 `auth/*` scenarios pass and are
+  gated by `cargo xtask conformance` (run with `--force` at `2025-11-25`: the
+  runner would otherwise skip the fourteen introduced for `2025-03-26` or
+  `2026-07-28` or tagged as extensions). The other five — `client-credentials-jwt`,
+  `enterprise-managed-authorization`, `wif-jwt-bearer`, `dpop`, `dpop-nonce`
+  (all suite extensions) — need grants or proofs this host does not implement
+  and are not run.
 - the binary (feature `cli`, on by default: `cargo install mcp-reference-host`
   installs it; library users opt out with `default-features = false`) — the
   official suite's client SUT: the runner
   appends the scenario server's URL as the final argument and names the
   scenario in `MCP_CONFORMANCE_SCENARIO`; `scenario.rs` is the one table
-  mapping names to plans. All four `2025-11-25` protocol scenarios pass at
-  the pinned 0.1.16 (`initialize`, `tools_call`, `sse-retry` 3/3 including
-  the retry-timing window, `elicitation-sep1034-client-defaults` 5/5). The
+  mapping names to plans. All five `2025-11-25` protocol scenarios pass at
+  the pinned 0.2.0 (`initialize`, `tools_call`, `sse-retry` 3/3 including
+  the retry-timing window, `elicitation-sep1034-client-defaults` 5/5,
+  `json-schema-2020-12-preservation` 9/9). The
   suite's `auth/*` (OAuth) client scenarios need the `oauth` feature above. The
   host owns a hard `--deadline-secs` (default 25): the runner's 30 s kill
   reaches only the `sh -c` wrapper it spawns, so a host that outlives its

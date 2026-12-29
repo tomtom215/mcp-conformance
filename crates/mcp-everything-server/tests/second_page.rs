@@ -11,6 +11,10 @@
 //! the stdio transport uses, no sockets.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
+// Every test here holds a running client handle; rmcp 3.17.0's `Peer` holds a
+// `std::sync::Mutex`, so clippy's `significant_drop_tightening` reads each as a
+// lock to drop early. The handles are used to the end of their tests.
+#![allow(clippy::significant_drop_tightening)]
 
 use mcp_everything_server::EverythingServer;
 use rmcp::ServiceExt as _;

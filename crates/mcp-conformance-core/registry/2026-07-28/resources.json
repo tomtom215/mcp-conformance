@@ -68,7 +68,7 @@
       },
       "source": {
         "section": "server/resources#list-changed-notification",
-        "quote": "When the list of available resources changes, servers that declared the `listChanged` capability SHOULD send a notification:"
+        "quote": "When the list of available resources changes, servers that declared the `listChanged` capability SHOULD send a notification to clients that have opened a [`subscriptions/listen`][subscriptions] stream with `resourcesListChanged: true`:"
       },
       "exclusion": "The antecedent is that the underlying set changed, which happens inside the server and reaches the wire only as the notification the clause is asking for. A session with no notification is equally consistent with a list that never changed."
     },

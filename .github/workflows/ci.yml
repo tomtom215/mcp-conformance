@@ -65,7 +65,7 @@ jobs:
         # the MSRV (ADR-0008). `cargo xtask toolchain-pin` fails when the two
         # files disagree — the `matrix` context cannot read `env`, so the version
         # is written out here and checked rather than interpolated.
-        rust: ["1.100.0", "1.88"]
+        rust: ["1.101.0", "1.88"]
         os: [ubuntu-latest, macos-latest, windows-latest]
     # A directory override outranks `rustup default`, so naming the toolchain in
     # the environment is the only way a leg can override rust-toolchain.toml.
@@ -115,7 +115,7 @@ jobs:
       fail-fast: false
       matrix:
         # Same pair as the clippy matrix, and gated the same way.
-        rust: ["1.100.0", "1.88"]
+        rust: ["1.101.0", "1.88"]
         os: [ubuntu-latest, macos-latest, windows-latest]
     env:
       RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
@@ -271,7 +271,7 @@ jobs:
       # carrying: such an object survives only as an unreferenced blob in
       # upstream's object store once `v2` moves again — resolvable today,
       # GC bait tomorrow, and invisible to dependabot).
-      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
           command: check
 

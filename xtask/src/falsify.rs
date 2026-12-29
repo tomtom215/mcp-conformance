@@ -105,7 +105,7 @@ const FALSIFIERS: &[Falsifier] = &[
         runner: Runner::Xtask,
         file: ".github/workflows/ci.yml",
         edit: Edit::Replace(
-            "rust: [\"1.100.0\", \"1.88\"]",
+            "rust: [\"1.101.0\", \"1.88\"]",
             "rust: [\"1.99.1\", \"1.88\"]",
         ),
         expect: "1.99.1",

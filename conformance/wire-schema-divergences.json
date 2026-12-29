@@ -1,4 +1,50 @@
 {
-  "policy": "Explained divergences between the official runner's wire-schema-valid check (and its wire-schema-harness-error twin) and mcp-trace-validator's report wire_schema member, message by message, over the sessions the runner drove (docs/plan/03-conformance-strategy.md §Calibration; ADR-0020). Messages are joined by sender and canonical JSON. Each entry requires: leg (server | client | draft-2025-11-25 | draft-2026-07-28), kind (validator-only: we flag a message the runner passed; suite-only: the runner flags a message we passed, or one no tapped session carries), message_contains (substring of the canonical message, required), class (our-bug | suite-bug | spec-ambiguity | schema-pin-skew: the runner's bundled schema copy and our vendored one at wire_schema::UPSTREAM_COMMIT differ), upstream (issue/PR/commit URL) and reason; optionally origin (implementation | harness) and trace_contains. Unknown fields are rejected. The gate (cargo xtask conformance, cargo xtask draft-readiness) fails on any divergence not listed here and on any entry for a compared leg that explains nothing; remove an entry in the change that resolves it.",
-  "divergences": []
+  "policy": "Explained divergences between the official runner's wire-schema-valid check (and its wire-schema-harness-error twin) and mcp-trace-validator's report wire_schema member, message by message, over the sessions the runner drove (docs/plan/03-conformance-strategy.md §Calibration; ADR-0020). Messages are joined by sender and canonical JSON. Each entry requires: leg (server | client | draft-2025-11-25 | draft-2026-07-28), kind (validator-only: we flag a message the runner passed; suite-only: the runner flags a message we passed, or one no tapped session carries), message_contains (substring of the canonical message, required), class (our-bug | suite-bug | spec-ambiguity | schema-pin-skew: the runner's bundled schema copy and our vendored one at wire_schema::UPSTREAM_COMMIT differ | deliberate-probe: the runner sent a knowingly invalid message to see the server reject it; its wire-schema-valid check judges only the implementation's messages, the validator judges both directions), upstream (issue/PR/commit URL) and reason; optionally origin (implementation | harness) and trace_contains. Unknown fields are rejected. The gate (cargo xtask conformance, cargo xtask draft-readiness) fails on any divergence not listed here and on any entry for a compared leg that explains nothing; remove an entry in the change that resolves it.",
+  "divergences": [
+    {
+      "leg": "draft-2026-07-28",
+      "kind": "validator-only",
+      "origin": "harness",
+      "message_contains": "\"id\":101,\"jsonrpc\":\"2.0\",\"method\":\"server/discover\",\"params\":{}}",
+      "class": "deliberate-probe",
+      "upstream": "https://github.com/modelcontextprotocol/conformance/blob/v0.2.0/src/scenarios/server/stateless.ts#L318-L356",
+      "reason": "server-stateless, probe 101 (suite 0.2.0): a server/discover with no _meta at all, sent to see the server answer -32602 with HTTP 400 (SEP-2575). The schema requires params._meta; the runner meant it to be missing. Entered 2026-12-29."
+    },
+    {
+      "leg": "draft-2026-07-28",
+      "kind": "validator-only",
+      "origin": "harness",
+      "message_contains": "\"id\":102,\"jsonrpc\":\"2.0\",\"method\":\"server/discover\"",
+      "class": "deliberate-probe",
+      "upstream": "https://github.com/modelcontextprotocol/conformance/blob/v0.2.0/src/scenarios/server/stateless.ts#L318-L356",
+      "reason": "server-stateless, probe 102 (suite 0.2.0): a server/discover whose _meta lacks io.modelcontextprotocol/protocolVersion, sent to see the server answer -32602 with HTTP 400. Entered 2026-12-29."
+    },
+    {
+      "leg": "draft-2026-07-28",
+      "kind": "validator-only",
+      "origin": "harness",
+      "message_contains": "\"id\":104,\"jsonrpc\":\"2.0\",\"method\":\"server/discover\"",
+      "class": "deliberate-probe",
+      "upstream": "https://github.com/modelcontextprotocol/conformance/blob/v0.2.0/src/scenarios/server/stateless.ts#L318-L356",
+      "reason": "server-stateless, probe 104 (suite 0.2.0): a server/discover whose _meta lacks io.modelcontextprotocol/clientCapabilities, sent to see the server answer -32602 with HTTP 400. Entered 2026-12-29."
+    },
+    {
+      "leg": "draft-2026-07-28",
+      "kind": "validator-only",
+      "origin": "harness",
+      "message_contains": "\"inputResponses\":{\"user_name\":12345},\"name\":\"test_input_required_result_elicitation\"",
+      "class": "deliberate-probe",
+      "upstream": "https://github.com/modelcontextprotocol/conformance/blob/v0.2.0/src/scenarios/server/input-required-result.ts#L955-L1010",
+      "reason": "input-required-result-missing-input-response (suite 0.2.0): a retry whose inputResponses.user_name is the integer 12345 where the schema wants an ElicitResult, sent to see whether the server re-requests the input (SEP-2322, a SHOULD) rather than erroring. Entered 2026-12-29."
+    },
+    {
+      "leg": "draft-2026-07-28",
+      "kind": "validator-only",
+      "origin": "harness",
+      "message_contains": "\"inputResponses\":null,\"name\":\"test_input_required_result_elicitation\"",
+      "class": "deliberate-probe",
+      "upstream": "https://github.com/modelcontextprotocol/conformance/blob/v0.2.0/src/scenarios/server/input-required-result.ts#L955-L1010",
+      "reason": "input-required-result-missing-input-response (suite 0.2.0): a retry whose inputResponses is null where the schema wants an object, the same scenario's second probe. Entered 2026-12-29."
+    }
+  ]
 }

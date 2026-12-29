@@ -92,7 +92,7 @@
       },
       "source": {
         "section": "client/elicitation#elicitation-requests",
-        "quote": "All elicitation requests MUST include the following parameters:"
+        "quote": "All elicitation requests MUST include the following parameters, except that form mode requests MAY omit `mode`:"
       },
       "checks": [
         "elicitation.request-parameters"

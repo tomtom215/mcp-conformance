@@ -42,7 +42,7 @@
 # builds and the release publishes); its default target is native, so no
 # cross-compilation is involved.
 
-FROM docker.io/library/rust:1.100.0-slim-trixie@sha256:6f14b2b4b278ec0d50aa1d69541c304ce0f95e0f6268487aa9924af1c2e9aebe AS build
+FROM docker.io/library/rust:1.101.0-slim-trixie@sha256:dd77d35fe86fff5409f650e7af7a216f5d9aa7b13ce1f28d2c964335b6aacb4c AS build
 WORKDIR /src
 # Installed before the source is copied, so a source change does not rebuild
 # it. Pinned and built --locked: it wraps the build of a shipped artifact.
@@ -54,7 +54,7 @@ RUN rustup show active-toolchain \
     && cargo auditable build --release --locked \
         -p mcp-conformance-cli -p mcp-trace-validator -p mcp-trace-capture --bins
 
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:cb87acc574abe719b6e5c547384defa2f7b1f24af9605d3f618cf852495d8be2
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea
 LABEL org.opencontainers.image.title="mcp-conformance" \
       org.opencontainers.image.description="mcp-conformance, mcp-trace-validator and mcp-trace-capture: check a Model Context Protocol server, or record sessions and judge them clause by clause" \
       org.opencontainers.image.source="https://github.com/tomtom215/mcp-conformance" \

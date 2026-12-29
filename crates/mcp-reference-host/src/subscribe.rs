@@ -56,6 +56,9 @@ pub fn everything(known_uri: &str, unknown_uri: &str) -> SubscriptionFilter {
 ///
 /// Returns the transport or protocol error that prevented the subscription
 /// from opening, or that ended it abnormally.
+// `subscription` holds a `Peer` (a `Mutex` inside since rmcp 3.17.0, hence a
+// significant drop to the lint) and is read to the last line, `end()`.
+#[allow(clippy::significant_drop_tightening)]
 pub async fn drain<S: Service<RoleClient>>(
     client: &RunningService<RoleClient, S>,
     filter: SubscriptionFilter,

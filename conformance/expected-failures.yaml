@@ -15,25 +15,18 @@
 # client-agreement-divergences.json; this file only names whole scenarios
 # the pinned runner is expected to fail.
 #
-# Server: empty. Client: the four protocol scenarios and nineteen of the
-# twenty `auth/*` scenarios the gate runs pass at 0.1.16
-# (crates/mcp-conformance-cli/src/suite.rs, AUTH_CLIENT_SCENARIOS); one is
-# expected to fail:
-#
-# auth/2025-03-26-oauth-metadata-backcompat — checks `client-registration`,
-#   `authorization-request` and `token-request` are missing because the host
-#   stops at discovery. The scenario serves authorization-server metadata at
-#   the root `/.well-known/oauth-authorization-server` whose `issuer` is
-#   `<origin>/oauth` (the bundle mounts its authorization server under
-#   `routePrefix: "/oauth"`). RFC 8414 section 3.3 requires the issuer in the
-#   document to equal the one the discovery URL was built from, and a
-#   mismatched document "MUST NOT be used"; rmcp 3.9.0 enforces that
-#   ("Authorization server issuer mismatch: expected <origin>/, received
-#   <origin>/oauth") and offers no switch for it (`set_allow_missing_issuer`
-#   tolerates an absent issuer, not a wrong one). The host does not work
-#   around a check that protects against mix-up attacks to satisfy a
-#   2025-03-26 back-compat fixture. Leaves when the suite's fixture or rmcp
-#   changes; the stale entry then fails the run.
+# Server: empty. Client: empty — at 0.2.0 the five protocol scenarios and all
+# twenty-eight `auth/*` scenarios the gate runs pass
+# (crates/mcp-conformance-cli/src/suite.rs, AUTH_CLIENT_SCENARIOS; measured
+# 2026-12-29). The one entry this file carried at 0.1.16,
+# auth/2025-03-26-oauth-metadata-backcompat, left with the pin bump: that
+# fixture's root `/.well-known/oauth-authorization-server` document named an
+# `issuer` of `<origin>/oauth`, which rmcp's RFC 8414 §3.3 issuer check
+# refuses, and the host stopped at discovery; the 0.2.0 fixture passes all
+# twelve of its checks against the same host. Note that since 0.2.0 the runner
+# skips a scenario outside its --spec-version window with exit 0 and no
+# checks.json, never consulting this file, so an entry here for such a
+# scenario would be neither honoured nor reported stale; the gate passes
+# --force and fails on a missing checks.json for exactly that reason.
 server: []
-client:
-  - auth/2025-03-26-oauth-metadata-backcompat
+client: []

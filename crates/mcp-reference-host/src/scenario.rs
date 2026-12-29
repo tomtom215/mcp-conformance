@@ -17,6 +17,14 @@
 //!   `test_client_elicitation_defaults`; the server elicits a five-property
 //!   schema and the client must accept with every schema default filled —
 //!   [`InteractionScript::default`]'s `AcceptWithDefaults` policy.
+//! - `json-schema-2020-12-preservation` (added to the `2025-11-25` set by
+//!   suite `0.2.0`) — list the tools, then call `json_schema_echo` with the
+//!   `inputSchema` of `json_schema_2020_12_tool` as its `schema` argument,
+//!   verbatim; the scenario compares what comes back with its fixture and
+//!   fails each keyword (`$schema`, `$defs`, `additionalProperties`) the
+//!   client dropped. The generic plan synthesizes arguments from the echo
+//!   tool's own schema, which is what the client *could* send, not what it
+//!   *kept* — hence [`CallPolicy::EchoInputSchema`].
 //! - `sse-retry` — not an agent-loop scenario at all: the server closes the
 //!   `tools/call` SSE stream after a priming event and judges the GET
 //!   reconnect's timing (`retry: 500`, −50/+200 ms; > 2× fails), wanting
@@ -66,6 +74,19 @@ pub fn plan_for(scenario: Option<&str>) -> ScenarioPlan {
             },
         },
         Some("sse-retry") => ScenarioPlan::SseRetry,
+        Some("json-schema-2020-12-preservation") => ScenarioPlan::Agent {
+            script: InteractionScript::default(),
+            plan: RunPlan {
+                turn_limit: Some(1),
+                error_budget: 0,
+                calls: CallPolicy::EchoInputSchema {
+                    focal: "json_schema_2020_12_tool".to_owned(),
+                    echo: "json_schema_echo".to_owned(),
+                },
+                log_level: None,
+                trace_parent: None,
+            },
+        },
         // tools_call, elicitation-sep1034-client-defaults, and anything this
         // table does not know: list the tools, call each once with
         // schema-derived arguments, answer interactions from the default
@@ -100,6 +121,23 @@ mod tests {
             panic!("initialize is an agent plan");
         };
         assert!(matches!(plan.calls, CallPolicy::Scripted(ref calls) if calls.is_empty()));
+    }
+
+    #[test]
+    fn json_schema_preservation_echoes_the_focal_tools_schema() {
+        let ScenarioPlan::Agent { plan, .. } = plan_for(Some("json-schema-2020-12-preservation"))
+        else {
+            panic!("json-schema-2020-12-preservation is an agent plan");
+        };
+        assert!(
+            matches!(
+                plan.calls,
+                CallPolicy::EchoInputSchema { ref focal, ref echo }
+                    if focal == "json_schema_2020_12_tool" && echo == "json_schema_echo"
+            ),
+            "{plan:?}"
+        );
+        assert_eq!(plan.turn_limit, Some(1));
     }
 
     #[test]

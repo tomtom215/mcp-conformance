@@ -75,9 +75,10 @@ rustls = { version = ">=0.23.46, <0.24", default-features = false, features = ["
 # Unix: signalling the wrapped server's whole process group (`killpg`), so a
 # launcher (`npx`, `uv run`, `sh -c`) cannot strand the real server. Safe
 # bindings, since this workspace forbids `unsafe`; already in the tree through
-# rmcp's process-wrap, whose floor (0.31.1) this one must not undercut.
+# rmcp's process-wrap (11.x requires 0.32), whose line this one follows so the
+# tree carries one copy (`deny.toml` denies a second).
 [target.'cfg(unix)'.dependencies]
-nix = { version = ">=0.31.1, <0.32", default-features = false, features = ["signal"] }
+nix = { version = ">=0.32.0, <0.33", default-features = false, features = ["signal"] }
 
 [dev-dependencies]
 # The tests' own HTTP client; plain HTTP to loopback, no TLS features.

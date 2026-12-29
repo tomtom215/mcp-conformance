@@ -12,9 +12,10 @@
 //! message the *implementation under test* sent, carrying the message itself.
 //! Invalid messages the runner itself sent go to a separate
 //! `wire-schema-harness-error` check of the same shape (`suite.rs` reads
-//! both). `0.1.16`, the stable pin, predates the check and reports neither;
-//! its green run is then its whole verdict, and every message the validator
-//! flags is a divergence from it, as a failing requirement row is.
+//! both). A pin that predates the check (`0.1.16`, the stable pin until
+//! 2026-12-29) reports neither; its green run is then its whole verdict, and
+//! every message the validator flags is a divergence from it, as a failing
+//! requirement row is.
 //!
 //! **How the two are joined.** The runner names no session, so a message is
 //! identified by its content: the canonical JSON of the message (keys sorted,

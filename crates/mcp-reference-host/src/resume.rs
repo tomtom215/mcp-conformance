@@ -27,6 +27,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures::StreamExt as _;
+use http::{HeaderName, HeaderValue};
 use rmcp::model::ClientJsonRpcMessage;
 use rmcp::transport::streamable_http_client::{StreamableHttpClient, StreamableHttpPostResponse};
 
@@ -94,16 +95,49 @@ pub async fn run_sse_retry(url: &str) -> Result<ResumeReport, ResumeError> {
     drive(reqwest::Client::default(), url).await
 }
 
+/// What `initialize` settled, and every later request carries: the server's
+/// session id (the seam's own argument) and the negotiated protocol version,
+/// sent as the `MCP-Protocol-Version` header (`2025-11-25` transports
+/// §protocol-version-header: a client "MUST include" it "on all subsequent
+/// requests"; `LIFE-018`, `TRAN-017`). The suite's `0.2.0` test server
+/// negotiates `2025-11-25` (its `0.1.16` one said `2025-03-26`, which the
+/// validator has no registry for), so from that pin the header is judged.
+#[derive(Clone)]
+struct Negotiated {
+    session: Option<Arc<str>>,
+    headers: HashMap<HeaderName, HeaderValue>,
+}
+
+impl Negotiated {
+    /// The headers every post-`initialize` request carries: the version the
+    /// server named, when it is a header value (a revision string always is;
+    /// a server that names something else gets no header rather than a
+    /// panic, and the validator's `TRAN-017` then says so).
+    fn from_result(session: Option<Arc<str>>, protocol_version: Option<&str>) -> Self {
+        let headers = protocol_version
+            .and_then(|version| HeaderValue::from_str(version).ok())
+            .map(|value| HashMap::from([(HeaderName::from_static("mcp-protocol-version"), value)]))
+            .unwrap_or_default();
+        Self { session, headers }
+    }
+}
+
 /// One POST through the seam, with the step name carried into any error.
 async fn post<C: StreamableHttpClient + Sync>(
     client: &C,
     url: &Arc<str>,
-    session: Option<Arc<str>>,
+    negotiated: &Negotiated,
     message: ClientJsonRpcMessage,
     step: &'static str,
 ) -> Result<StreamableHttpPostResponse, ResumeError> {
     client
-        .post_message(Arc::clone(url), message, session, None, HashMap::new())
+        .post_message(
+            Arc::clone(url),
+            message,
+            negotiated.session.clone(),
+            None,
+            negotiated.headers.clone(),
+        )
         .await
         .map_err(|error| ResumeError::Post(step, error.to_string()))
 }
@@ -115,14 +149,14 @@ async fn drive<C: StreamableHttpClient + Sync>(
     url: &str,
 ) -> Result<ResumeReport, ResumeError> {
     let url: Arc<str> = url.into();
-    let session = handshake(&client, &url).await?;
+    let negotiated = handshake(&client, &url).await?;
 
     // tools/call — the scenario's `test_reconnection` answers over SSE,
     // primes `retry`, then closes the stream without the result.
     let response = post(
         &client,
         &url,
-        session.clone(),
+        &negotiated,
         message(serde_json::json!({
             "jsonrpc": "2.0", "id": CALL_ID, "method": "tools/call",
             "params": {"name": "test_reconnection", "arguments": {}},
@@ -172,19 +206,23 @@ async fn drive<C: StreamableHttpClient + Sync>(
     }
 
     // The stream closed without the result: reconnect and resume.
-    resume_pending(&client, &url, session, server_retry, last_event_id).await
+    resume_pending(&client, &url, negotiated, server_retry, last_event_id).await
 }
 
-/// Steps 1–2: `initialize` (returning the server-named session, if any) and
-/// `notifications/initialized`.
+/// Steps 1–2: `initialize` (returning the server-named session and protocol
+/// version) and `notifications/initialized`, the first request to carry them.
 async fn handshake<C: StreamableHttpClient + Sync>(
     client: &C,
     url: &Arc<str>,
-) -> Result<Option<Arc<str>>, ResumeError> {
+) -> Result<Negotiated, ResumeError> {
+    let before = Negotiated {
+        session: None,
+        headers: HashMap::new(),
+    };
     let response = post(
         client,
         url,
-        None,
+        &before,
         message(serde_json::json!({
             "jsonrpc": "2.0", "id": 1, "method": "initialize",
             "params": {
@@ -196,13 +234,20 @@ async fn handshake<C: StreamableHttpClient + Sync>(
         "initialize",
     )
     .await?;
-    let session: Option<Arc<str>> = match response {
-        StreamableHttpPostResponse::Json(_, session) => session.map(Into::into),
+    let negotiated = match response {
+        StreamableHttpPostResponse::Json(result, session) => {
+            let result = serde_json::to_value(&result)
+                .map_err(|error| ResumeError::Post("initialize", error.to_string()))?;
+            Negotiated::from_result(session.map(Into::into), protocol_version(&result))
+        }
         StreamableHttpPostResponse::Sse(mut stream, session) => {
             // A spec-shaped server may frame the initialize result as SSE;
             // drain the one result then continue.
-            let _ = read_message_with_id(&mut stream, 1, &mut None, &mut None).await?;
-            session.map(Into::into)
+            let result = read_message_with_id(&mut stream, 1, &mut None, &mut None).await?;
+            Negotiated::from_result(
+                session.map(Into::into),
+                result.as_ref().and_then(protocol_version),
+            )
         }
         StreamableHttpPostResponse::Accepted => {
             return Err(ResumeError::UnexpectedShape("initialize", "202 Accepted"));
@@ -220,12 +265,20 @@ async fn handshake<C: StreamableHttpClient + Sync>(
     let _ = post(
         client,
         url,
-        session.clone(),
+        &negotiated,
         message(serde_json::json!({"jsonrpc": "2.0", "method": "notifications/initialized"})),
         "notifications/initialized",
     )
     .await?;
-    Ok(session)
+    Ok(negotiated)
+}
+
+/// The `protocolVersion` an `initialize` result names.
+fn protocol_version(result: &serde_json::Value) -> Option<&str> {
+    result
+        .get("result")
+        .and_then(|result| result.get("protocolVersion"))
+        .and_then(serde_json::Value::as_str)
 }
 
 /// Steps 5–6: honor the server-named delay (the policy clamps a hostile
@@ -234,7 +287,7 @@ async fn handshake<C: StreamableHttpClient + Sync>(
 async fn resume_pending<C: StreamableHttpClient + Sync>(
     client: &C,
     url: &Arc<str>,
-    session: Option<Arc<str>>,
+    negotiated: Negotiated,
     server_retry: Option<Duration>,
     last_event_id: Option<String>,
 ) -> Result<ResumeReport, ResumeError> {
@@ -250,14 +303,14 @@ async fn resume_pending<C: StreamableHttpClient + Sync>(
     );
     tokio::time::sleep(waited).await;
 
-    let session_for_get: Arc<str> = session.unwrap_or_else(|| Arc::from(""));
+    let session_for_get: Arc<str> = negotiated.session.unwrap_or_else(|| Arc::from(""));
     let mut get_stream = client
         .get_stream(
             Arc::clone(url),
             Some(session_for_get),
             last_event_id.clone(),
             None,
-            HashMap::new(),
+            negotiated.headers,
         )
         .await
         .map_err(|error| ResumeError::Post("GET reconnect", error.to_string()))?;

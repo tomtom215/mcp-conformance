@@ -61,6 +61,17 @@ pub enum CallPolicy {
     /// `tools/list`, then each discovered tool once in listing order, with
     /// arguments synthesized from its input schema.
     EachDiscoveredToolOnce,
+    /// `tools/list`, then one call of `echo` whose `schema` argument is the
+    /// `inputSchema` of `focal` exactly as the server listed it — the shape
+    /// the official suite's `json-schema-2020-12-preservation` scenario
+    /// judges a client by (SEP-1613, SEP-2106): what it hands back is what it
+    /// kept. A listing without `focal` is a listing failure.
+    EchoInputSchema {
+        /// The tool whose listed `inputSchema` is passed back.
+        focal: String,
+        /// The tool that takes it, as its `schema` argument.
+        echo: String,
+    },
 }
 
 /// One scripted tool call.
@@ -162,7 +173,6 @@ pub async fn run<S: Service<RoleClient>>(
     plan: &RunPlan,
     cancel: &CancellationToken,
 ) -> RunReport {
-    let peer: &Peer<RoleClient> = client.peer();
     let mut report = RunReport {
         turns: 0,
         planned: 0,
@@ -172,7 +182,7 @@ pub async fn run<S: Service<RoleClient>>(
         outcomes: Vec::new(),
     };
 
-    let Some(calls) = resolve_calls(peer, &plan.calls, &mut report).await else {
+    let Some(calls) = resolve_calls(client.peer(), &plan.calls, &mut report).await else {
         // Listing failed: the error is recorded; the budget decides.
         if report.errors > plan.error_budget {
             report.stop = StopReason::ErrorBudgetExhausted;
@@ -311,16 +321,43 @@ async fn resolve_calls(
                     .collect(),
             ),
             Err(error) => {
-                report.errors += 1;
-                report.outcomes.push(CallOutcome {
-                    tool: "tools/list".to_owned(),
-                    result: Err(error.to_string()),
-                    expected_failure: false,
-                });
+                listing_failed(report, error.to_string());
+                None
+            }
+        },
+        CallPolicy::EchoInputSchema { focal, echo } => match peer.list_all_tools().await {
+            Ok(tools) => {
+                let Some(tool) = tools.iter().find(|tool| tool.name == focal.as_str()) else {
+                    listing_failed(report, format!("tools/list did not list `{focal}`"));
+                    return None;
+                };
+                let mut arguments = Map::new();
+                arguments.insert(
+                    "schema".to_owned(),
+                    Value::Object(Map::clone(&tool.input_schema)),
+                );
+                Some(vec![PlannedCall {
+                    tool: echo.clone(),
+                    arguments: Some(arguments),
+                    fails_by_design: false,
+                }])
+            }
+            Err(error) => {
+                listing_failed(report, error.to_string());
                 None
             }
         },
     }
+}
+
+/// Records a listing that produced no calls, as the one error it is.
+fn listing_failed(report: &mut RunReport, reason: String) {
+    report.errors += 1;
+    report.outcomes.push(CallOutcome {
+        tool: "tools/list".to_owned(),
+        result: Err(reason),
+        expected_failure: false,
+    });
 }
 
 /// Deterministic sample arguments for a tool's JSON-Schema `inputSchema`.

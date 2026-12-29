@@ -43,6 +43,10 @@ async fn serve_everything() -> String {
 }
 
 #[tokio::test]
+// The client handle holds rmcp 3.17.0's `Peer`, whose `std::sync::Mutex` makes
+// clippy's `significant_drop_tightening` read it as a lock to drop early; the
+// test uses it to its end.
+#[allow(clippy::significant_drop_tightening)]
 async fn http_transport_completes_a_scripted_loop() {
     let url = serve_everything().await;
     let transport = mcp_reference_host::connect::streamable_http(&url);
@@ -80,6 +84,10 @@ async fn http_transport_completes_a_scripted_loop() {
 }
 
 #[tokio::test]
+// The client handle holds rmcp 3.17.0's `Peer`, whose `std::sync::Mutex` makes
+// clippy's `significant_drop_tightening` read it as a lock to drop early; the
+// test uses it to its end.
+#[allow(clippy::significant_drop_tightening)]
 async fn captured_http_session_validates_through_the_real_engine() {
     let url = serve_everything().await;
     let dir = std::env::temp_dir().join(format!("host-http-capture-{}", std::process::id()));

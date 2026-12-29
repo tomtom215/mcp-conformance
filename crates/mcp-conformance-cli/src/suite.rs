@@ -29,10 +29,17 @@ pub const PACKAGE: &str = "@modelcontextprotocol/conformance";
 /// register row 2.4 in the same commit. `MCP_SUITE_VERSION` overrides it for
 /// `cargo xtask conformance` in the scheduled alpha-tracking job only;
 /// `mcp-conformance test` always runs this version.
-pub const VERSION: &str = "0.1.16";
+pub const VERSION: &str = "0.2.0";
 
-/// The protocol revision the suite's scenarios are selected for by default
-/// (`--spec-version`): the newest one the pinned suite implements.
+/// The protocol revision the suite's scenarios are selected for
+/// (`--spec-version`).
+///
+/// It is the one `cargo xtask conformance` reconciles with the validator's
+/// verdicts, check by check. The pinned suite also implements `2026-07-28`;
+/// those scenarios are measured by `cargo xtask draft-readiness`
+/// (`xtask/src/draft_readiness.rs`) until that reconciliation exists. Passed
+/// explicitly on every run because 0.2.0 changed the runner's own default to
+/// the newest revision.
 pub const SPEC_VERSION: &str = "2025-11-25";
 
 /// The client scenarios run when none is named: the pinned suite's protocol
@@ -40,32 +47,46 @@ pub const SPEC_VERSION: &str = "2025-11-25";
 ///
 /// The `auth/*` scenarios ([`AUTH_CLIENT_SCENARIOS`]) are left out of the
 /// default on purpose. A client with no OAuth support fails every one of them,
-/// so running them unasked would turn a passing protocol client into twenty
+/// so running them unasked would turn a passing protocol client into nearly thirty
 /// failures about a feature it never claimed; and `mcp-conformance test` puts a
 /// recording relay between the client and the suite's server, so the client
 /// sees the relay's URL while the server's protected-resource metadata names
 /// its own — the mismatch RFC 9728 tells a client to refuse. Name them with
 /// `--scenario` to run them anyway; `cargo xtask conformance` runs them
 /// against the reference host directly, with no relay.
-pub const CLIENT_SCENARIOS: [&str; 4] = [
+pub const CLIENT_SCENARIOS: [&str; 5] = [
     "initialize",
     "tools_call",
     "elicitation-sep1034-client-defaults",
     "sse-retry",
+    "json-schema-2020-12-preservation",
 ];
 
 /// The pinned suite's `auth/*` client scenarios `cargo xtask conformance` runs
 /// against the reference host (`mcp-reference-host --oauth-conformance`).
 ///
-/// Twenty of the twenty-two the suite lists; [`AUTH_CLIENT_SCENARIOS_NOT_RUN`]
-/// is the rest. Nineteen pass. `auth/2025-03-26-oauth-metadata-backcompat` is
-/// run and expected to fail — `conformance/expected-failures.yaml` says why —
-/// so that the day it passes, the stale baseline entry fails the gate.
+/// Twenty-eight of the thirty-three the suite lists;
+/// [`AUTH_CLIENT_SCENARIOS_NOT_RUN`] is the rest. All twenty-eight pass at
+/// `0.2.0` (measured 2026-12-29); one that fails is run and expected to fail
+/// — `conformance/expected-failures.yaml` names it and says why — so that
+/// the day it passes, the stale baseline entry fails the gate.
 ///
-/// The scenarios tagged `[2025-03-26]`, `[draft]` and `[extension]` by the
-/// suite's `list` are here beside the `2025-11-25` ones: a scenario named with
-/// `--scenario` runs whatever `--spec-version` says.
-pub const AUTH_CLIENT_SCENARIOS: [&str; 20] = [
+/// Fourteen are tagged `[2025-11-25]` by the suite's `list`; the other
+/// fourteen — `[2025-03-26]` (two), `[2026-07-28]` (eleven) and the
+/// `[extension]` `auth/client-credentials-basic` — the runner skips at
+/// `--spec-version 2025-11-25` unless `--force` is passed, which the gate
+/// does. They run all the same because what they judge is the client's
+/// authorization behaviour (RFC 8414 discovery and its `2025-03-26`
+/// fallbacks; SEP-2468 `iss`, SEP-2352 issuer binding, offline access,
+/// resource mismatch, authorization-server migration; the client-credentials
+/// grant), which the host implements whatever lifecycle the MCP side speaks,
+/// and the test server's MCP side at `2025-11-25` is the lifecycle the host
+/// speaks. At `--spec-version 2026-07-28` the same scenarios' MCP side is
+/// stateless and the host cannot start a session (`auth/iss-supported`,
+/// 2026-12-29: all twelve authorization checks pass, then the server refuses
+/// `initialize` with `-32020`), so the `2026-07-28` client lifecycle is a
+/// recorded gap, not a thing this list pretends to measure.
+pub const AUTH_CLIENT_SCENARIOS: [&str; 28] = [
     "auth/metadata-default",
     "auth/metadata-var1",
     "auth/metadata-var2",
@@ -85,22 +106,38 @@ pub const AUTH_CLIENT_SCENARIOS: [&str; 20] = [
     "auth/resource-mismatch",
     "auth/offline-access-scope",
     "auth/offline-access-not-supported",
+    "auth/authorization-server-migration",
+    "auth/iss-supported",
+    "auth/iss-not-advertised",
+    "auth/iss-supported-missing",
+    "auth/iss-wrong-issuer",
+    "auth/iss-unexpected",
+    "auth/iss-normalized",
+    "auth/metadata-issuer-mismatch",
     "auth/client-credentials-basic",
 ];
 
-/// The pinned suite's `auth/*` client scenarios nothing here runs: both are
-/// `[extension]` scenarios for grants the reference host does not implement.
+/// The pinned suite's `auth/*` client scenarios nothing here runs: all five
+/// are `[extension]` scenarios for grants or proofs the reference host does
+/// not implement.
 ///
 /// `auth/client-credentials-jwt` (SEP-1046 `private_key_jwt`) needs rmcp's
 /// `auth-client-credentials-jwt` feature, which brings `jsonwebtoken` and the
 /// `aws-lc-rs` C library into the tree for one scenario.
-/// `auth/cross-app-access-complete-flow` (SEP-990) needs the token-exchange
-/// and JWT-bearer glue around rmcp's `auth-enterprise-managed` feature, which
-/// has not been written. Listed so that `cargo xtask conformance` can check
-/// the two lists together are exactly what the pinned suite lists.
-pub const AUTH_CLIENT_SCENARIOS_NOT_RUN: [&str; 2] = [
+/// `auth/enterprise-managed-authorization` (SEP-990) and
+/// `auth/wif-jwt-bearer` need the token-exchange and JWT-bearer glue around
+/// rmcp's `auth-enterprise-managed` feature, which has not been written (the
+/// suite's earlier `auth/cross-app-access-complete-flow`, left out for the
+/// same reason, was replaced by the former in 0.2.0). `auth/dpop` and
+/// `auth/dpop-nonce` (RFC 9449) need `DPoP` proofs, which rmcp 3.17.0 does not
+/// produce. Listed so that `cargo xtask conformance` can check the two lists
+/// together are exactly what the pinned suite lists.
+pub const AUTH_CLIENT_SCENARIOS_NOT_RUN: [&str; 5] = [
     "auth/client-credentials-jwt",
-    "auth/cross-app-access-complete-flow",
+    "auth/enterprise-managed-authorization",
+    "auth/wif-jwt-bearer",
+    "auth/dpop",
+    "auth/dpop-nonce",
 ];
 
 /// The `auth/*` client scenarios in the suite's `list` output, in its order.

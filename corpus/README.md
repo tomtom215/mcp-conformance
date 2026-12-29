@@ -54,7 +54,7 @@ corpus's lines.
 |  | `2025-11-25` | `2026-07-28` |
 |---|---:|---:|
 | Goldens | 152 | 260 |
-| Excluded rows the ledger holds | 225 | 300 |
+| Excluded rows the ledger holds | 225 | 301 |
 | Distinct not-observed sets across them | 112 | 171 |
 
 Every cell is verified against the corpus by `cargo xtask ci`
@@ -296,7 +296,7 @@ two reports is attributable to that one change.
 | Server | `mcp-everything-server` on rmcp 3.5.1, serving **`2025-11-25`** — held to a revision it does not implement, so genuine non-conformance is the expected content | `mcp-everything-server --protocol-version 2026-07-28`, its stateless mode, same build |
 | Recorded by | `mcp-everything-server`'s tap, during `cargo xtask draft-readiness`, 2026-10-13 | same run, second leg |
 | Contents | 99 events / 24 POST exchanges | 99 events / 24 POST exchanges |
-| Our verdict | 70 pass, 0 fail, **1 warn**, 130 not observed, 300 excluded | **71 pass, 0 fail, 0 warn**, 130 not observed, 300 excluded |
+| Our verdict | 70 pass, 0 fail, **1 warn**, 130 not observed, 301 excluded | **71 pass, 0 fail, 0 warn**, 130 not observed, 301 excluded |
 | The official runner's verdict, that run | `42 passing / 0 failing` | `42 passing / 0 failing` |
 
 Both carry `server/discover`, `tools/list`, `tools/call`, `completion/complete`,
@@ -410,7 +410,7 @@ golden diff, not something to do casually.
 | Server | `mcp-everything-server --transport stdio --protocol-version 2026-07-28` |
 | Recorded by | The host's own `--trace-dir` capture, during `cargo xtask draft-capture`, 2026-10-13 |
 | Contents | `server/discover`, a full `subscriptions/listen` lifecycle, an 18-tool sweep with four MRTR rounds (three elicitations and one sampling), and a discovery-driven sweep of everything that is not a tool: `resources/{list,templates/list,read}`, `prompts/{list,get}` for all five prompts, `completion/complete`, and one read of a URI the catalog does not contain. Every listing is followed to its last page: the server serves each in two, the suite's catalogue first and the rest — icons, annotations, a `resource_link` result, an audio prompt, `x-mcp-header` designations — behind a `nextCursor`. Every call carries a W3C `traceparent` in its `_meta` (BASE-040), and the session closes with a `notifications/cancelled` naming a request the server had already answered, then one more call the server *may* answer — the only shape a recording can take for a MUST NOT (TRAN-123/TRAN-124) |
-| Our verdict | **110 pass, 0 fail, 0 warn**, 91 not observed, 300 excluded |
+| Our verdict | **110 pass, 0 fail, 0 warn**, 91 not observed, 301 excluded |
 
 **It is the only capture that exercises `subscriptions/listen`.** The official
 suite drives no subscription, so the four judged `SUBS` clauses — and BASE-039,
@@ -490,7 +490,7 @@ the transport keeps it unobserved here.
 | Server | `mcp-everything-server --transport http --protocol-version 2026-07-28` |
 | Recorded by | **The server's tap**, during `cargo xtask draft-capture`, 2026-10-13 |
 | Contents | 195 events — the session's 103 messages plus 92 `http` events carrying status and headers, the `Mcp-Param-Region`/`Mcp-Param-Limit` pair rmcp mirrors for the designated tool among them |
-| Our verdict | **125 pass, 0 fail, 0 warn**, 76 not observed, 300 excluded |
+| Our verdict | **125 pass, 0 fail, 0 warn**, 76 not observed, 301 excluded |
 
 **Recorded by the server, not the host, and that is the whole point.** The
 host's recorder sits at rmcp's `Transport` seam, which carries protocol

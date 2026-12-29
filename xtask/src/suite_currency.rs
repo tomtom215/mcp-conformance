@@ -9,9 +9,12 @@
 //! §"Official-suite version policy"): [`crate::conformance::SUITE_VERSION`] gates the
 //! released revision and follows npm's `latest`, and
 //! [`crate::draft_readiness::DRAFT_SUITE_VERSION`] gates the readiness ratchet and
-//! follows `alpha`. Both are exact, deliberately — a gate whose input can move
-//! underneath it is not a gate — and both are bumped by a considered PR that
-//! re-measures and reviews the scenario diff.
+//! follows `alpha` — unless `alpha` is a pre-release of the very version `latest`
+//! serves (`0.2.0-alpha.12` beside `0.2.0`, as since 2026-12-17), in which case
+//! the stable release supersedes it and the ratchet follows `latest` too. Both
+//! are exact, deliberately — a gate whose input can move underneath it is not a
+//! gate — and both are bumped by a considered PR that re-measures and reviews
+//! the scenario diff.
 //!
 //! Exactness costs nothing. *Not noticing* costs: the draft pin sat on
 //! `0.2.0-alpha.9` for six weeks while `alpha.10` and `alpha.11` shipped, and
@@ -126,6 +129,17 @@ fn complaints(pins: &[Pin], tags: &std::collections::BTreeMap<String, String>) -
             ));
             continue;
         };
+        // A pre-release tag left behind by its own stable release
+        // (`alpha` = `X-alpha.N` while `latest` = `X`) is superseded: the
+        // scenarios it carried ship in `latest`, so that is what the pin
+        // tracking it is held to. A prefix test, not a semver comparison, so
+        // no dependency does the comparing.
+        let served = match tags.get("latest") {
+            Some(latest) if pin.tag != "latest" && served.starts_with(&format!("{latest}-")) => {
+                latest
+            }
+            _ => served,
+        };
         // Inequality, not "newer than": a dist-tag moved backwards (an
         // unpublish, a mistaken re-tag) is news too, and detecting it needs no
         // semver comparison and so no dependency to do the comparing.
@@ -176,11 +190,23 @@ mod tests {
     }
 
     #[test]
-    fn a_moved_dist_tag_names_the_constant_and_the_procedure() {
-        let served = tags(&[("latest", "0.2.0"), ("alpha", DRAFT_SUITE_VERSION)]);
+    fn a_pre_release_tag_its_own_stable_release_superseded_is_read_as_that_release() {
+        // npm since 2026-12-17: `latest` 0.2.0, `alpha` still 0.2.0-alpha.12.
+        let served = tags(&[("latest", SUITE_VERSION), ("alpha", "0.2.0-alpha.12")]);
+        assert_eq!(complaints(PINS, &served), Vec::<String>::new());
+        // A pre-release of some *other* version is not superseded.
+        let served = tags(&[("latest", SUITE_VERSION), ("alpha", "0.3.0-alpha.1")]);
         let complaints = complaints(PINS, &served);
         assert_eq!(complaints.len(), 1, "{complaints:?}");
-        assert!(complaints[0].contains("0.2.0"), "{}", complaints[0]);
+        assert!(complaints[0].contains("0.3.0-alpha.1"), "{}", complaints[0]);
+    }
+
+    #[test]
+    fn a_moved_dist_tag_names_the_constant_and_the_procedure() {
+        let served = tags(&[("latest", "0.3.0"), ("alpha", DRAFT_SUITE_VERSION)]);
+        let complaints = complaints(PINS, &served);
+        assert_eq!(complaints.len(), 1, "{complaints:?}");
+        assert!(complaints[0].contains("0.3.0"), "{}", complaints[0]);
         assert!(complaints[0].contains("SUITE_VERSION"), "{}", complaints[0]);
         assert!(complaints[0].contains("agreement"), "{}", complaints[0]);
     }
@@ -189,10 +215,10 @@ mod tests {
     fn a_dist_tag_moved_backwards_is_news_too() {
         // Not "is the served version newer": an unpublish or a mistaken re-tag
         // leaves the pin describing something npm no longer serves.
-        let served = tags(&[("latest", SUITE_VERSION), ("alpha", "0.2.0-alpha.1")]);
+        let served = tags(&[("latest", SUITE_VERSION), ("alpha", "0.1.0-alpha.1")]);
         let complaints = complaints(PINS, &served);
         assert_eq!(complaints.len(), 1, "{complaints:?}");
-        assert!(complaints[0].contains("0.2.0-alpha.1"), "{}", complaints[0]);
+        assert!(complaints[0].contains("0.1.0-alpha.1"), "{}", complaints[0]);
     }
 
     #[test]

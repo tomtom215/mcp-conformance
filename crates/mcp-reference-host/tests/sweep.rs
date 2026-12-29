@@ -31,6 +31,10 @@ use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{ErrorData, ServerHandler, ServiceExt as _};
 
 /// A connected host, with the everything server on the other end of a duplex.
+// `client` is an rmcp `RunningService`, whose `Peer` holds a `Mutex` since
+// rmcp 3.17.0 and so counts as a significant drop to the lint; it is used to
+// the end of the function.
+#[allow(clippy::significant_drop_tightening)]
 async fn swept() -> SweepReport {
     let (server_io, client_io) = tokio::io::duplex(4096);
     tokio::spawn(async move {
@@ -188,6 +192,10 @@ impl ServerHandler for PromptsOnly {
 }
 
 #[tokio::test]
+// `client` is an rmcp `RunningService`, whose `Peer` holds a `Mutex` since
+// rmcp 3.17.0 and so counts as a significant drop to the lint; it is used to
+// the end of the test.
+#[allow(clippy::significant_drop_tightening)]
 async fn the_sweep_uses_only_what_the_server_declared() {
     // Found by validating a sweep of a Python SDK server that declares no
     // completions: the host sent `completion/complete` anyway, and the

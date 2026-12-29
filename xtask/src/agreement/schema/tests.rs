@@ -252,6 +252,17 @@ fn an_entry_that_explains_nothing_is_stale_and_fails_the_gate() {
 
 #[test]
 fn malformed_entries_are_rejected_with_the_field_named() {
+    // The fifth class, with the origin that goes with it, parses.
+    let probe = ENTRY
+        .replace(
+            r#""class":"schema-pin-skew""#,
+            r#""class":"deliberate-probe""#,
+        )
+        .replace(r#""reason":"r""#, r#""reason":"r","origin":"harness""#);
+    assert!(
+        schema_ledger::parse(&format!(r#"{{"policy":"p","divergences":[{probe}]}}"#)).is_ok(),
+        "deliberate-probe is a class the ledger admits"
+    );
     let parse = |entry: &str| {
         schema_ledger::parse(&format!(r#"{{"policy":"p","divergences":[{entry}]}}"#)).unwrap_err()
     };

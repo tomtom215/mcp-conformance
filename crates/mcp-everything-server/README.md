@@ -7,8 +7,8 @@ A Rust MCP server, built on [rmcp](https://crates.io/crates/rmcp) (the official
 Rust SDK), that exercises the protocol's capabilities at both `2025-11-25` and
 `2026-07-28`. The [mcp-conformance](https://github.com/tomtom215/mcp-conformance)
 project uses it to calibrate its validator: on every change CI runs the official
-conformance suite against it — **47/47 checks**, every one of the 32 scenarios it lists, on the `2025-11-25` server
-scenarios at the pinned suite 0.1.16 — and compares the suite's verdicts with the
+conformance suite against it — **92/92 checks**, every one of the 33 scenarios it lists, on the `2025-11-25` server
+scenarios at the pinned suite 0.2.0 — and compares the suite's verdicts with the
 validator's. It is also a known-good peer for testing an MCP **client**.
 
 ## Quick start
@@ -89,8 +89,12 @@ is almost certainly the client's.
   advertisement, per-request `_meta` required at the transport, and SEP-2549
   caching hints on cacheable results. An `initialize` sent to it is refused
   with `-32022` naming the versions it does speak, rather than negotiated into
-  a handshake that leads nowhere. The suite's `2026-07-28` scenarios pass
-  **42/42** against this mode at the pinned `0.2.0-alpha.12`, and the
+  a handshake that leads nowhere. The suite's 37 `2026-07-28` scenarios score
+  **95 passing / 14 failing** (two warnings) against this mode at the pinned
+  `0.2.0` — the fourteen are the SEP-2322 `InputRequiredResult` and SEP-2575
+  diagnostic tools `0.2.0` expects (`test_input_required_result_*`,
+  `test_missing_capability`, `test_streaming_elicitation`, `test_logging_tool`,
+  `test_trigger_*_change`), which this server does not have yet — and the
   repository's own requirement registry
   evidences **149 of the 201 judgeable clauses** across nine committed
   captures — five of it over both transports, with 0 fail on the conforming

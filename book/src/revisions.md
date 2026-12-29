@@ -19,9 +19,9 @@ changelog and becomes a measurement.
 
 | | `2025-11-25` | `2026-07-28` |
 |---|---:|---:|
-| Registry entries | 348 | 501 |
+| Registry entries | 348 | 502 |
 | Judged by a named check | 123 | 201 |
-| Carrying a documented exclusion | 225 | 300 |
+| Carrying a documented exclusion | 225 | 301 |
 | Shipped in every build | yes | yes |
 
 The two registries are extracted **per revision** rather than sharing entries:
@@ -83,7 +83,7 @@ And the verdict splits:
 per revision:
   2025-11-25: 18 pass, 0 fail, 0 warn, 225 excluded, 0 unsupported, 18 not applicable, 87 not observed — verdict pass
   2025-11-25: wire schema pass (3 messages valid)
-  2026-07-28: 16 pass, 8 fail, 0 warn, 300 excluded, 0 unsupported, 0 not applicable, 177 not observed — verdict fail
+  2026-07-28: 16 pass, 8 fail, 0 warn, 301 excluded, 0 unsupported, 0 not applicable, 177 not observed — verdict fail
   2026-07-28: wire schema fail (1 of 3 messages invalid)
 overall verdict: fail
 ```
@@ -92,7 +92,7 @@ A conforming session today, and eight concrete failures tomorrow — nine, with
 the `2026-07-28` schema's own finding: the `initialize` result carries no
 `resultType`, which every result at that revision must. Both summary
 lines account for **every** clause in their revision — the counts add up to 348
-and 501 — because a line that quietly omits an outcome is a line that overstates
+and 502 — because a line that quietly omits an outcome is a line that overstates
 what was measured.
 
 > The example above is executed by a test (`book_examples.rs`) against the real
@@ -164,8 +164,13 @@ usually are.
 ## What is measured at `2026-07-28` today
 
 - The reference server serves the stateless surface with
-  `--protocol-version 2026-07-28`, and the official suite's `2026-07-28`
-  scenarios score **42 passing / 0 failing** against it.
+  `--protocol-version 2026-07-28`, and the official suite's 37 `2026-07-28`
+  scenarios (`0.2.0`) score **95 passing / 14 failing** against it, with two
+  warnings. The fourteen are one gap: `0.2.0` added SEP-2322
+  `InputRequiredResult` scenarios and widened `server-stateless`, and they call
+  diagnostic tools the reference server does not have yet (`test_input_required_result_*`,
+  `test_missing_capability` and four more), so each reports *tool not found*.
+  The 42 checks the suite's `alpha.12` had all still pass.
 - Nine committed captures — a conforming session over each transport, a *probe*
   session of deliberately malformed requests, the official runner's two, and
   four of the official SDKs' own conformance servers
@@ -184,7 +189,7 @@ so it could not tell the two apart. This project's registry could, and flagged
 the `2025-11-25` server for returning cacheable results without the cache hints
 `2026-07-28` requires (CACH-001). Six weeks later `alpha.11` added a schema check
 and found the same clause, independently, from the other side. The server's SDK
-then fixed it, and from rmcp 3.5.1 both servers scored 42 passing / 0 failing.
+then fixed it, and from rmcp 3.5.1 both servers passed all 42 checks.
 
 The pair ended there. Asked `server/discover`, the `2025-11-25` server still named
 `2026-07-28` among the revisions it supported, and `mcp-conformance check`, which

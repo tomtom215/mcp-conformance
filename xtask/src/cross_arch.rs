@@ -89,8 +89,8 @@ const TARGETS: &[CrossTarget] = &[
         triple: "s390x-unknown-linux-gnu",
         note: "64-bit big-endian (qemu-user)",
         install_hint: "rustup target add s390x-unknown-linux-gnu; \
-                       apt-get install -y gcc-s390x-linux-gnu qemu-user-static",
-        required_bins: &["s390x-linux-gnu-gcc", "qemu-s390x-static"],
+                       apt-get install -y gcc-s390x-linux-gnu qemu-user",
+        required_bins: &["s390x-linux-gnu-gcc", "qemu-s390x"],
         required_files: &[],
         legs: QEMU_LEGS,
     },
@@ -98,8 +98,8 @@ const TARGETS: &[CrossTarget] = &[
         triple: "powerpc-unknown-linux-gnu",
         note: "32-bit big-endian (qemu-user)",
         install_hint: "rustup target add powerpc-unknown-linux-gnu; \
-                       apt-get install -y gcc-powerpc-linux-gnu qemu-user-static",
-        required_bins: &["powerpc-linux-gnu-gcc", "qemu-ppc-static"],
+                       apt-get install -y gcc-powerpc-linux-gnu qemu-user",
+        required_bins: &["powerpc-linux-gnu-gcc", "qemu-ppc"],
         required_files: &[],
         legs: QEMU_LEGS,
     },

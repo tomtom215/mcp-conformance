@@ -12,11 +12,17 @@
 //! substring of the canonical message it explains (required: an entry that
 //! matched every divergence of a kind would explain nothing in particular),
 //! a triage class, an upstream link, and a reason. The classes are the
-//! calibration policy's three plus `schema-pin-skew`: the runner bundles its
-//! own copy of each revision's schema at a commit it does not publish, and
-//! this validator vendors `wire_schema::UPSTREAM_COMMIT` with its own errata,
-//! so a divergence can be the two copies differing rather than either side
-//! misjudging the message. Such an entry says so.
+//! calibration policy's three plus two of this ledger's own. `schema-pin-skew`:
+//! the runner bundles its own copy of each revision's schema at a commit it
+//! does not publish, and this validator vendors `wire_schema::UPSTREAM_COMMIT`
+//! with its own errata, so a divergence can be the two copies differing rather
+//! than either side misjudging the message. `deliberate-probe`: the runner
+//! sent a message it knows to be invalid — a `server/discover` without the
+//! `_meta` the revision requires, an `inputResponses` of the wrong shape — to
+//! see the server reject it; its own `wire-schema-valid` check judges only the
+//! implementation's messages, so it never flags these, while the validator
+//! judges both directions and does. The message is wrong, the verdict is right
+//! on both sides, and the entry (`origin: harness`) says which probe it was.
 
 // `unreachable_pub` (rustc) and `redundant_pub_crate` (clippy nursery) make
 // opposite demands about items in a binary crate's private modules; this follows
@@ -35,7 +41,13 @@ use super::schema::{self, Comparison, Divergence, Kind, Leg, Session, SessionRow
 pub(crate) const LEDGER: &str = "conformance/wire-schema-divergences.json";
 
 /// The triage classes an entry may carry.
-const CLASSES: [&str; 4] = ["our-bug", "suite-bug", "spec-ambiguity", "schema-pin-skew"];
+const CLASSES: [&str; 5] = [
+    "our-bug",
+    "suite-bug",
+    "spec-ambiguity",
+    "schema-pin-skew",
+    "deliberate-probe",
+];
 
 /// One explained divergence. Unknown fields are rejected, so a misspelt
 /// filter cannot silently widen an entry.
@@ -185,8 +197,8 @@ impl SchemaAgreement {
                 .join("\n");
             sections.push(format!(
                 "{} unexplained wire-schema divergence(s) on the {} leg:\n{listing}\n\
-                 Triage each (our-bug | suite-bug | spec-ambiguity | schema-pin-skew), \
-                 fix or file upstream, and record explained ones in {LEDGER}",
+                 Triage each (our-bug | suite-bug | spec-ambiguity | schema-pin-skew | \
+                 deliberate-probe), fix or file upstream, and record explained ones in {LEDGER}",
                 self.unexplained.len(),
                 self.leg
             ));
@@ -295,7 +307,7 @@ pub(crate) fn reconcile(
 
 /// Runs the whole leg: reads the runner's results, compares, reconciles
 /// against the committed ledger. When the runner reported no
-/// `wire-schema-valid` (the `0.1.16` pin predates it), its green run is the
+/// `wire-schema-valid` (a pin before `0.2.0` predates it), its green run is the
 /// whole of its verdict: a message the validator flags is still a
 /// `validator-only` divergence, exactly as a failing requirement row on a
 /// green run is in the row-level agreement.

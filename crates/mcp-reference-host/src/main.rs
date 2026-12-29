@@ -316,6 +316,10 @@ fn recording<T>(
 }
 
 /// Connects over `transport`, runs the bounded loop, and reports.
+// `client` is an rmcp `RunningService`, whose `Peer` holds a `Mutex` since
+// rmcp 3.17.0 and so counts as a significant drop to the lint; it is used to
+// the end of the function.
+#[allow(clippy::significant_drop_tightening)]
 async fn agent_run(
     transport: impl Transport<rmcp::service::RoleClient> + 'static,
     session: Session,

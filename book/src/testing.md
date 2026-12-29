@@ -44,10 +44,9 @@ suite's scenarios exercise the HTTP transport itself — `dns-rebinding-protecti
 `server-sse-polling` and `server-sse-multiple-streams` — and would judge the bridge rather
 than your server, so they are not run; the report lists them as not run, with why.
 
-With no scenario named, `test` runs every server scenario the pinned suite lists (32 at
-`0.1.16`), the two it marks pending among them (`json-schema-2020-12` and
-`server-sse-polling`), which the suite's own default run leaves out. To run some scenarios
-rather than all of them, name each:
+With no scenario named, `test` runs every server scenario the pinned suite lists for
+`2025-11-25` (33 at `0.2.0`, `--suite all`), including the ones the suite's own default run
+leaves out. To run some scenarios rather than all of them, name each:
 
 ```text
 mcp-conformance test --url http://localhost:3000/mcp --scenario tools-list --scenario ping
@@ -62,9 +61,9 @@ scenario, with the URL of the suite's test server appended:
 mcp-conformance test --client-command "node my_client.js"
 ```
 
-By default that is the suite's four protocol scenarios (`initialize`, `tools_call`,
-`elicitation-sep1034-client-defaults`, `sse-retry`). The suite's 22 `auth/*` (OAuth)
-scenarios are not in the default set, for two reasons. A client with no OAuth support
+By default that is the suite's five protocol scenarios (`initialize`, `tools_call`,
+`elicitation-sep1034-client-defaults`, `sse-retry`, `json-schema-2020-12-preservation`).
+The suite's 33 `auth/*` (OAuth) scenarios are not in the default set, for two reasons. A client with no OAuth support
 fails every one of them, which would say nothing about its protocol behaviour. And the
 recording relay stands between your client and the suite's server, so the client is given
 the relay's URL while the server's protected-resource metadata names its own; a client

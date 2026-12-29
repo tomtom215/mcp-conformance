@@ -23,10 +23,22 @@ struct ScriptedClient {
 #[derive(Default)]
 struct ScriptedState {
     posts: Mutex<Vec<String>>,
+    /// The `MCP-Protocol-Version` each request carried, POSTs then the GET.
+    versions: Mutex<Vec<Option<String>>>,
     close_instant: Mutex<Option<Instant>>,
     get_instant: Mutex<Option<Instant>>,
     /// One entry per GET, carrying the `Last-Event-ID` it offered.
     gets: Mutex<Vec<Option<String>>>,
+}
+
+/// The `MCP-Protocol-Version` a request carried. Looked up by name, not by
+/// `HashMap::get(&str)`: a custom `HeaderName` hashes as its own type, so a
+/// `str` key misses it even when present.
+fn version_header(headers: &HashMap<http::HeaderName, http::HeaderValue>) -> Option<String> {
+    headers
+        .iter()
+        .find(|(name, _)| name.as_str() == "mcp-protocol-version")
+        .map(|(_, value)| value.to_str().unwrap().to_owned())
 }
 
 fn sse(id: Option<&str>, retry: Option<u64>, data: Option<&str>) -> sse_stream::Sse {
@@ -47,7 +59,7 @@ impl StreamableHttpClient for ScriptedClient {
         message: ClientJsonRpcMessage,
         _session_id: Option<Arc<str>>,
         _auth_header: Option<String>,
-        _custom_headers: HashMap<http::HeaderName, http::HeaderValue>,
+        custom_headers: HashMap<http::HeaderName, http::HeaderValue>,
     ) -> Result<
         StreamableHttpPostResponse,
         rmcp::transport::streamable_http_client::StreamableHttpError<Self::Error>,
@@ -55,12 +67,17 @@ impl StreamableHttpClient for ScriptedClient {
         let value = serde_json::to_value(&message).unwrap();
         let method = value["method"].as_str().unwrap_or("").to_owned();
         self.state.posts.lock().unwrap().push(method.clone());
+        self.state
+            .versions
+            .lock()
+            .unwrap()
+            .push(version_header(&custom_headers));
         match method.as_str() {
             "initialize" => Ok(StreamableHttpPostResponse::Json(
                 serde_json::from_value(serde_json::json!({
                     "jsonrpc": "2.0", "id": 1,
                     "result": {
-                        "protocolVersion": "2025-03-26",
+                        "protocolVersion": "2025-11-25",
                         "serverInfo": {"name": "fake", "version": "0"},
                         "capabilities": {},
                     },
@@ -100,13 +117,18 @@ impl StreamableHttpClient for ScriptedClient {
         _session_id: Option<Arc<str>>,
         last_event_id: Option<String>,
         _auth_header: Option<String>,
-        _custom_headers: HashMap<http::HeaderName, http::HeaderValue>,
+        custom_headers: HashMap<http::HeaderName, http::HeaderValue>,
     ) -> Result<
         futures::stream::BoxStream<'static, Result<sse_stream::Sse, sse_stream::Error>>,
         rmcp::transport::streamable_http_client::StreamableHttpError<Self::Error>,
     > {
         *self.state.get_instant.lock().unwrap() = Some(Instant::now());
         self.state.gets.lock().unwrap().push(last_event_id);
+        self.state
+            .versions
+            .lock()
+            .unwrap()
+            .push(version_header(&custom_headers));
         let result = serde_json::json!({
             "jsonrpc": "2.0", "id": CALL_ID,
             "result": {
@@ -148,6 +170,14 @@ async fn dance_honors_retry_and_offers_last_event_id() {
     );
     // Exactly one GET reconnect, offering the priming event's id…
     assert_eq!(*state.gets.lock().unwrap(), [Some("event-7".to_owned())]);
+    // …and every request after `initialize` — the notification, the call,
+    // the reconnect — carried the negotiated version (LIFE-018, TRAN-017);
+    // `initialize` itself, which negotiates it, carried none.
+    let negotiated = Some("2025-11-25".to_owned());
+    assert_eq!(
+        *state.versions.lock().unwrap(),
+        [None, negotiated.clone(), negotiated.clone(), negotiated]
+    );
     // …and respected the retry timing: not early (the scenario fails
     // anything under retry − 50 ms). The upper bound is left to the real
     // measurement — a sleepy test runner must not flake this suite.

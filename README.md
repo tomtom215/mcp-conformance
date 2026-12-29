@@ -101,7 +101,7 @@ MCP trace validation — revision 2025-11-25 (declared by the trace)
         [client] seq 44: the client's message is not a valid SetLevelRequest under the 2025-11-25 schema: /params/level: "mcp-conformance-probe" is not one of "alert", "critical" or 6 other candidates
         spec: "This is the source of truth for all protocol messages and structures."
         see:  https://modelcontextprotocol.io/specification/2025-11-25/basic#schema
-        schema: https://github.com/modelcontextprotocol/modelcontextprotocol/blob/8a18b4b3292b9f9b3aee73f6325f9f62f19a89f9/schema/2025-11-25/schema.json
+        schema: https://github.com/modelcontextprotocol/modelcontextprotocol/blob/b01915d4bbce59b39f65a36a89282f40e72921a4/schema/2025-11-25/schema.json
 totals: 43 pass, 0 fail, 1 warn, 225 excluded, 0 unsupported, 0 not applicable, 79 not observed
 wire schema: fail (1 of 47 messages invalid)
 verdict (server findings only): pass-with-warnings — 1 client finding set aside
@@ -333,7 +333,7 @@ MCP trace validation — revision 2026-07-28 (declared by the trace)
   NOTE  1 request had no response when the trace ended (the recording simply stopped).
         JSON-RPC expects every request answered; no clause of this revision judges it, so the verdict is unchanged.
         client "tools/call" id 1 at seq 2
-totals: 46 pass, 2 fail, 0 warn, 300 excluded, 0 unsupported, 0 not applicable, 153 not observed
+totals: 46 pass, 2 fail, 0 warn, 301 excluded, 0 unsupported, 0 not applicable, 153 not observed
 wire schema: pass (3 messages valid)
 verdict: fail
 ```
@@ -409,7 +409,7 @@ in CI:
 | MRTR | 25 | 15 | 10 | 0 |
 | SUBS | 7 | 4 | 3 | 0 |
 | CANC | 17 | 3 | 14 | 0 |
-| PROG | 8 | 5 | 3 | 0 |
+| PROG | 9 | 5 | 4 | 0 |
 | CACH | 19 | 4 | 15 | 0 |
 | COMP | 6 | 3 | 3 | 0 |
 | PAGE | 6 | 2 | 4 | 0 |
@@ -421,9 +421,9 @@ in CI:
 | SAMP | 23 | 10 | 13 | 0 |
 | ROOT | 9 | 3 | 6 | 0 |
 | AUTH | 109 | 16 | 93 | 0 |
-| **Total** | **501** | **201** | **300** | **0** |
+| **Total** | **502** | **201** | **301** | **0** |
 
-501 requirements: 201 judged by 157 distinct trace checks, 300 carrying a documented exclusion that explains why a recorded trace cannot judge them.
+502 requirements: 201 judged by 157 distinct trace checks, 301 carrying a documented exclusion that explains why a recorded trace cannot judge them.
 
 **Extensions attached to `2026-07-28` — reported beside the verdict, never scored ([ADR-0023](docs/plan/decisions/0023-extensions-are-reported-never-scored.md))**
 
@@ -569,17 +569,18 @@ runs the official suite and this reading together.
 | [`mcp-trace-validator`](https://crates.io/crates/mcp-trace-validator) | **The judge**, as a library and a CLI: a pure function from trace events to a report. Every check is falsified by at least one committed violation trace in [`corpus/`](corpus). |
 | [`mcp-trace-capture`](https://crates.io/crates/mcp-trace-capture) | **The recorder**: a stdio wrapper and an HTTP reverse proxy (SSE and `https://` included) that forward bytes unchanged and write the trace. |
 | [`mcp-conformance-core`](https://crates.io/crates/mcp-conformance-core) | **The specification as data**: one registry entry per normative clause, with its verbatim quote, RFC 2119 level and either a check or the written reason no recording can judge it. Serde only. |
-| [`mcp-everything-server`](https://crates.io/crates/mcp-everything-server) | **The calibration subject**, on [rmcp](https://github.com/modelcontextprotocol/rust-sdk): passes every server scenario the pinned official suite lists for `2025-11-25` (**47/47 checks** in 32 scenarios) and scores **42 passing / 0 failing** on the suite's pre-release `2026-07-28` scenarios; the nine committed captures at that revision evidence **149 of the 201 judgeable clauses** between them. |
-| [`mcp-reference-host`](https://crates.io/crates/mcp-reference-host) | **The reference client**, on rmcp: passes the official suite's four `2025-11-25` client scenarios and, with its `oauth` feature, 19 of the 20 `auth/*` client scenarios the gate runs; scriptable sampling, elicitation and roots. |
+| [`mcp-everything-server`](https://crates.io/crates/mcp-everything-server) | **The calibration subject**, on [rmcp](https://github.com/modelcontextprotocol/rust-sdk): passes every server scenario the pinned official suite (`0.2.0`) lists for `2025-11-25` (**92/92 checks** in 33 scenarios) and scores **95 passing / 14 failing** (two warnings) on the suite's 37 `2026-07-28` scenarios — the fourteen are the SEP-2322 and SEP-2575 diagnostic tools `0.2.0` added, not yet implemented; the nine committed captures at that revision evidence **149 of the 201 judgeable clauses** between them. |
+| [`mcp-reference-host`](https://crates.io/crates/mcp-reference-host) | **The reference client**, on rmcp: passes the official suite's five `2025-11-25` client scenarios and, with its `oauth` feature, all 28 `auth/*` client scenarios the gate runs; scriptable sampling, elicitation and roots. |
 
-**Calibration.** On every CI run the official suite (pinned `0.1.16`, `2025-11-25`)
+**Calibration.** On every CI run the official suite (pinned `0.2.0`, `2025-11-25`)
 drives the everything server and the reference host, the tapped sessions replay
 through the validator, and any MUST-level disagreement not triaged in a committed
 ledger fails the build; so does any message the validator's wire-schema check and the
 suite's `wire-schema-valid` disagree about, wherever the suite reports that check.
-The `2026-07-28` surface is measured weekly against the suite's pinned pre-release
-(`0.2.0-alpha.12`) as a ratchet, not yet as a blocking agreement check: the suite has
-no stable `2026-07-28` release to calibrate against. A weekly job also re-verifies
+The `2026-07-28` surface is measured weekly against the same pin as a ratchet
+(`conformance/draft-readiness.json`), not yet as a blocking agreement check: its
+wire-schema verdicts are reconciled message by message, its requirement verdicts
+are not yet. A weekly job also re-verifies
 every registry quote against the specification's source and every link's anchor
 against the published page.
 

@@ -53,22 +53,18 @@ mcp-conformance-core = { workspace = true, optional = true }
 # resuming GET rather than on a delay.
 tokio = { workspace = true, features = ["sync", "time"] }
 
-# Version-coupling shim (a *ceiling*, not a floor). rmcp and its proc-macro
-# crate are lockstep-coupled — the macro expands to calls into `rmcp`'s
-# internals — but rmcp declares `rmcp-macros = "^N.M.P"`, which permits a
-# newer macro crate against an older library. That pair does not compile:
-# rmcp-macros 1.8.0 emits `rmcp::handler::server::common::schema_for_input`,
-# a function 1.7.0 does not have (added in 1.8.0), so `#[tool]` expansion
-# fails with E0425 at five sites in this crate. Our Cargo.lock hides it; the
-# floors gate regenerates the lock, so it broke the first Monday after
-# rmcp-macros 1.8.0 was published (2026-06-23). Pinning the macro crate to
-# the same minor as the pinned rmcp is the repair. It also holds the rmcp
-# pin itself: each rmcp release requires its own macro version (3.10.0
-# requires `rmcp-macros ^3.10.0`), so moving rmcp to a new minor fails to
-# resolve until this bound moves with it — loudly, not silently. Still
-# needed at rust-sdk 3.10.0, which declares the macro crate with a caret.
-# Upstream: register row 3.13.
-rmcp-macros = ">=3.10.0, <3.11.0"
+# Deliberate-upgrade hold on the SDK (a *ceiling*, not a floor). rmcp and its
+# proc-macro crate are lockstep-coupled, and until rmcp 3.15.0 the library
+# declared `rmcp-macros = "^N.M.P"`, which let Cargo pair a newer macro crate
+# with an older library — a pair that does not compile (rmcp-macros 1.8.0
+# against rmcp 1.7.0: E0425 at five `#[tool]` sites; the floors gate found it
+# on 2026-06-23). rust-sdk#1660 (in 3.15.0) pins the macro crate exactly
+# (`=3.17.0` at 3.17.0), so that repair is upstream's now. The bound stays for
+# its other job: each rmcp release requires its own macro version, so a
+# `cargo update` cannot move rmcp to a new minor until this line moves with
+# it — an SDK upgrade is a reviewed change that re-runs the suite, not a
+# lockfile refresh. Register row 3.13 has the history.
+rmcp-macros = ">=3.17.0, <3.18.0"
 
 # Minimal-versions floor shims: direct declarations whose only job is to
 # repair under-specified floors in third-party manifests so

@@ -4,7 +4,7 @@
 
 # Requirements — `2026-07-28`
 
-Every normative clause of the `2026-07-28` specification that the validator's registry carries — 501 in all, 201 judged from a recorded trace and 300 excluded with the reason below. A report names a clause by the ID used as each heading here; each entry quotes the specification verbatim and links to the published text. `mcp-trace-validator requirements --revision 2026-07-28 --format json` prints the same data as JSON.
+Every normative clause of the `2026-07-28` specification that the validator's registry carries — 502 in all, 201 judged from a recorded trace and 301 excluded with the reason below. A report names a clause by the ID used as each heading here; each entry quotes the specification verbatim and links to the published text. `mcp-trace-validator requirements --revision 2026-07-28 --format json` prints the same data as JSON.
 
 ## BASE
 
@@ -352,7 +352,7 @@ Judged by `base.schemas-valid-for-dialect`.
 
 **MUST NOT** · binds the client and server
 
-> Implementations MUST NOT automatically dereference `$ref` values that resolve to a network URI.
+> Implementations MUST NOT automatically dereference `$ref` values that resolve to a network URI, including a relative `$ref` such as `address.json` under an `https:` `$id`.
 
 [`basic/index#$ref-resolution`](https://modelcontextprotocol.io/specification/2026-07-28/basic#$ref-resolution)
 
@@ -2224,6 +2224,16 @@ Judged by `progress.no-progress-after-completion`.
 
 Judged by `progress.no-progress-after-completion`.
 
+### PROG-020
+
+**MUST** · binds the client
+
+> Every request MUST include the required `_meta` fields; see `_meta`.
+
+[`basic/patterns/progress`](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress)
+
+**Excluded.** A note the page gained in December 2026, beside an example that shows only `progressToken`: it restates basic/index's `_meta` requirements, which are judged under their own entries (`io.modelcontextprotocol/protocolVersion` on every request, `clientInfo` under BASE-033), and a request that carries a progress token carries nothing the other requests do not. Entered so the census counts it; no check attributes a finding to this clause.
+
 ## CACH
 
 ### CACH-001
@@ -2980,7 +2990,7 @@ Judged by `capabilities.resources-list-implemented`.
 
 **SHOULD** · binds the server
 
-> When the list of available resources changes, servers that declared the `listChanged` capability SHOULD send a notification:
+> When the list of available resources changes, servers that declared the `listChanged` capability SHOULD send a notification to clients that have opened a [`subscriptions/listen`][subscriptions] stream with `resourcesListChanged: true`:
 
 [`server/resources#list-changed-notification`](https://modelcontextprotocol.io/specification/2026-07-28/server/resources#list-changed-notification)
 
@@ -3244,7 +3254,7 @@ Judged by `elicitation.mode-supported`.
 
 **MUST** · binds the server
 
-> All elicitation requests MUST include the following parameters:
+> All elicitation requests MUST include the following parameters, except that form mode requests MAY omit `mode`:
 
 [`client/elicitation#elicitation-requests`](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation#elicitation-requests)
 

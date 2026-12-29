@@ -12,7 +12,7 @@
 //!    client leg's agreement baseline. This is the one place two real
 //!    binaries meet over a real pipe — `cargo test` cannot reference a
 //!    sibling crate's executable.
-//! 2. **The four `2025-11-25` protocol scenarios**, sequentially: parallel
+//! 2. **The five `2025-11-25` protocol scenarios**, sequentially: parallel
 //!    suite mode would put the `sse-retry` clock under load noise, and
 //!    client runs fail on WARNINGs, so the timing window is load-bearing.
 //! 3. **The `auth/*` scenarios** (`suite::AUTH_CLIENT_SCENARIOS`), with the
@@ -24,11 +24,18 @@
 //!    `AUTH-*`). First the pinned suite's `list` is checked against the two
 //!    lists in `suite.rs`, so a scenario the suite adds cannot go unrun
 //!    unnoticed. Only at the pinned suite version: the set is a property of it.
+//!    Every scenario runs with `--force`: since `0.2.0` the runner skips, with
+//!    exit 0 and no `checks.json`, a scenario whose applicability window does
+//!    not cover `--spec-version` — fourteen of the twenty-eight here at
+//!    `2025-11-25` (the `[2025-03-26]`, `[2026-07-28]` and `[extension]` ones;
+//!    `suite.rs` says why each is run all the same) — and a run that writes no
+//!    `checks.json` for a scenario it named fails here, so a skip can never
+//!    read as a pass again (it did, on 2026-12-29, until this check).
 //! 4. **Client-side agreement** — every host-captured trace replays through
 //!    `mcp-trace-validator` against
 //!    `conformance/client-agreement-divergences.json`. The `sse-retry`
 //!    dance records no trace (it runs below the `Transport` seam), so the
-//!    replay set is the smoke session plus the three agent scenarios.
+//!    replay set is the smoke session plus the four agent scenarios.
 
 // `unreachable_pub` (rustc) and `redundant_pub_crate` (clippy nursery) make
 // opposite demands about items in a binary crate's private modules; this follows
@@ -40,9 +47,9 @@ use std::process::{Command, ExitCode};
 
 use super::{EXPECTED_FAILURES, SPEC_VERSION};
 
-/// The four protocol scenarios the pinned suite defines for `2025-11-25`:
+/// The five protocol scenarios the pinned suite defines for `2025-11-25`:
 /// the set `mcp-conformance test --client-command` runs by default too.
-const CLIENT_SCENARIOS: [&str; 4] = mcp_conformance_cli::suite::CLIENT_SCENARIOS;
+const CLIENT_SCENARIOS: [&str; 5] = mcp_conformance_cli::suite::CLIENT_SCENARIOS;
 
 /// Committed client-side divergence baseline, relative to the workspace root.
 const CLIENT_DIVERGENCE_BASELINE: &str = "conformance/client-agreement-divergences.json";
@@ -53,9 +60,9 @@ const CLIENT_TAP_DIR: &str = "target/conformance/client-tap";
 /// Where the client runner writes per-scenario results.
 const CLIENT_RESULTS_DIR: &str = "target/conformance/client";
 
-/// The `auth/*` scenarios the host is run against, the expected failure among
-/// them (`conformance/expected-failures.yaml`).
-const AUTH_SCENARIOS: [&str; 20] = mcp_conformance_cli::suite::AUTH_CLIENT_SCENARIOS;
+/// The `auth/*` scenarios the host is run against; a failure among them is
+/// baselined in `conformance/expected-failures.yaml` (none at `0.2.0`).
+const AUTH_SCENARIOS: [&str; 28] = mcp_conformance_cli::suite::AUTH_CLIENT_SCENARIOS;
 
 /// Where the client runner writes the `auth/*` results: beside, not inside,
 /// the directory the agreement replay reads.
@@ -195,6 +202,11 @@ fn auth_set_is_the_listed_one(list_output: &str) -> Result<(), String> {
 }
 
 /// `scenarios`, sequentially, with `command` as the client under test.
+///
+/// Each run must leave a `checks.json` for its scenario: the runner answers a
+/// scenario outside its `--spec-version` window with a `SKIPPED` line and
+/// exit 0, which `--force` overrides, and this check catches whatever else
+/// would end a run without a verdict.
 fn run_scenarios(
     root: &Path,
     command: &str,
@@ -204,6 +216,7 @@ fn run_scenarios(
 ) -> ExitCode {
     for scenario in scenarios {
         eprintln!("xtask: conformance — client scenario {scenario} (suite {suite})");
+        let before = result_dirs(results_dir, scenario);
         let status = Command::new("npx")
             .arg("-y")
             .arg(format!("{}@{suite}", super::SUITE_PACKAGE))
@@ -214,6 +227,7 @@ fn run_scenarios(
             .arg(command)
             .arg("--spec-version")
             .arg(SPEC_VERSION)
+            .arg("--force")
             .arg("--expected-failures")
             .arg(root.join(EXPECTED_FAILURES))
             .arg("--output-dir")
@@ -230,8 +244,49 @@ fn run_scenarios(
             );
             return ExitCode::FAILURE;
         }
+        let written = result_dirs(results_dir, scenario)
+            .into_iter()
+            .filter(|dir| !before.contains(dir))
+            .filter(|dir| dir.join("checks.json").is_file())
+            .count();
+        if written != 1 {
+            eprintln!(
+                "xtask: conformance — client scenario {scenario} exited 0 but wrote {written} \
+                 checks.json under {} where exactly one was due: the runner skipped it \
+                 (a scenario outside the --spec-version window, which --force should \
+                 have overridden) or ended without a verdict",
+                results_dir.display()
+            );
+            return ExitCode::FAILURE;
+        }
     }
     ExitCode::SUCCESS
+}
+
+/// The runner's result directories for `scenario` under `results_dir`: it
+/// writes `<results_dir>/<scenario>-<timestamp>/`, the scenario's slash as a
+/// directory (`auth/basic-cimd` → `<results_dir>/auth/basic-cimd-…`). The
+/// timestamp's year keeps `iss-supported-…` from matching
+/// `iss-supported-missing-…`.
+fn result_dirs(results_dir: &Path, scenario: &str) -> Vec<std::path::PathBuf> {
+    let (parent, name) = scenario.rsplit_once('/').map_or_else(
+        || (results_dir.to_path_buf(), scenario),
+        |(dir, name)| (results_dir.join(dir), name),
+    );
+    let prefix = format!("{name}-20");
+    std::fs::read_dir(parent)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|entry| entry.path())
+                .filter(|path| {
+                    path.file_name()
+                        .and_then(|file| file.to_str())
+                        .is_some_and(|file| file.starts_with(&prefix))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Two real binaries over a real pipe: the host spawns the everything-server

@@ -238,6 +238,10 @@ fn the_wrapper_reports_the_inner_service_rather_than_itself() {
 }
 
 #[tokio::test]
+// `service` is an rmcp `RunningService`, whose `Peer` holds a `Mutex` since
+// rmcp 3.17.0 and so counts as a significant drop to the lint; it is used to
+// the end of the test.
+#[allow(clippy::significant_drop_tightening)]
 async fn a_notification_reaches_the_inner_service() {
     // Notifications are exempt from the envelope rules, which means they must
     // arrive *unchanged* rather than be quietly dropped: BASE-030 binds

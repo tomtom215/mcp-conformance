@@ -49,6 +49,10 @@ pub struct CancelReport {
 ///
 /// Returns the transport or protocol error that stopped the round; the caller
 /// decides whether that ends the run.
+// `handle` carries a `Peer`, which since rmcp 3.17.0 holds the shared request
+// table (a `Mutex`) and so counts as a significant drop to the lint; the handle
+// is consumed by `await_response`, so there is nothing to drop earlier.
+#[allow(clippy::significant_drop_tightening)]
 pub async fn round(peer: &Peer<RoleClient>, tool: &str) -> Result<CancelReport, String> {
     let handle = peer
         .send_cancellable_request(

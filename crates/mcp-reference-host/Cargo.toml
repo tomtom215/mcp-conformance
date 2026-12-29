@@ -34,13 +34,15 @@ proc = ["rmcp/transport-child-process", "tokio/process"]
 # Streamable HTTP transport plus the SSE-resumption client (`resume`), which
 # drives rmcp's public `StreamableHttpClient` seam directly — its only
 # shipped implementation is `reqwest::Client`, and the seam's own vocabulary
-# is `sse_stream::Sse` frames in `futures` streams, hence the three direct
-# dependencies (ADR-0009 §Amendment; all already in the tree as rmcp's own).
+# is `sse_stream::Sse` frames in `futures` streams and `http` header maps,
+# hence the four direct dependencies (ADR-0009 §Amendment; all already in the
+# tree as rmcp's own).
 http = [
     "rmcp/transport-streamable-http-client-reqwest",
     "dep:reqwest",
     "dep:futures",
     "dep:sse-stream",
+    "dep:http",
 ]
 # The binary: scenario dispatch for the pinned official suite's client
 # scenarios (URL appended as the final argument) plus a general
@@ -53,8 +55,8 @@ cli = ["proc", "http", "dep:clap", "tokio/rt-multi-thread"]
 # `base64` lines sit beside the tree's current ones (deny.toml lists each) — a
 # cost `cargo install mcp-reference-host` should not pay for a flag only this
 # repository's gate passes. The wrapper sits on the same `StreamableHttpClient`
-# seam `resume` uses, whose signatures name `http::HeaderName`/`HeaderValue`.
-oauth = ["http", "rmcp/auth", "dep:http", "dep:thiserror-v1"]
+# seam `resume` uses.
+oauth = ["http", "rmcp/auth", "dep:thiserror-v1"]
 
 [[bin]]
 name = "mcp-reference-host"
@@ -82,7 +84,8 @@ reqwest = { workspace = true, optional = true }
 # `cargo xtask minimal-versions` keeps these honest.
 futures = { version = ">=0.3.30, <0.4", optional = true }
 sse-stream = { version = ">=0.2.4, <0.3", optional = true }
-# Feature `oauth`: the `StreamableHttpClient` trait's header-map types. Already
+# Feature `http`: the `StreamableHttpClient` trait's header-map types, in which
+# `resume` sends `MCP-Protocol-Version` and `oauth` its bearer token. Already
 # in the tree (reqwest's and rmcp's own). The floor is 1.2, not reqwest's 1.1:
 # rmcp's `auth` code names `StatusCode::TOO_EARLY`, which 1.1.0 does not have
 # (CI's minimal-versions job, 2026-11-20; reproduced by pinning the lock: 1.1.0
@@ -104,8 +107,11 @@ mcp-conformance-core = { workspace = true }
 mcp-trace-validator = { workspace = true }
 # The scripted `StreamableHttpClient` fakes in `resume::tests` implement the
 # rmcp trait, whose signatures name `http::HeaderName`/`HeaderValue`.
-# Floor 1.1: `reqwest` (the streamable-HTTP client) requires `http ^1.1`.
-http = ">=1.1, <2"
+# Floor 1.2, the same as the `oauth` feature's declaration above: cargo's
+# `-Z direct-minimal-versions` pins both declarations of one package, and two
+# different floors for the same crate cannot both be met (the weekly floors
+# gate, 2026-12-28: "failed to select a version for `http`").
+http = ">=1.2, <2"
 proptest = { workspace = true }
 # The probe server in tests/server_initiated.rs drives the host's handlers
 # through real wire dispatch (roots/list, URL elicitation, completion

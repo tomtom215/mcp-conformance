@@ -32,6 +32,10 @@ const KNOWN: &str = "test://static-text";
 const UNKNOWN: &str = "test://not-a-resource";
 
 /// Drives one subscription against a stateless server and reports it.
+// The client handle holds rmcp 3.17.0's `Peer`, whose `std::sync::Mutex` makes
+// clippy's `significant_drop_tightening` (at 1.88) read it as a lock to drop
+// early; it is used to the end of the function.
+#[allow(clippy::significant_drop_tightening)]
 async fn drained() -> SubscriptionReport {
     let (server_io, client_io) = tokio::io::duplex(4096);
     tokio::spawn(async move {

@@ -11,6 +11,113 @@ Pre-1.0, minor releases may contain breaking changes; entries say so explicitly.
 
 ## [Unreleased]
 
+### Added
+
+- **The official suite's `json-schema-2020-12-preservation` client scenario passes.**
+  `0.2.0` lists it for `2025-11-25`; the reference host now has a plan for it (SEP-1613,
+  SEP-2106): list the tools, find `json_schema_2020_12_tool`, and call `json_schema_echo`
+  with the focal tool's `inputSchema` as the `schema` argument, unchanged — `$schema`,
+  `$defs`, `additionalProperties`, the composition, conditional and anchor keywords all
+  kept (nine checks). Before it, the host synthesised arguments from the schema and failed
+  three of them (`crates/mcp-reference-host/src/run.rs`, `CallPolicy::EchoInputSchema`;
+  `scenario.rs`).
+- **A fifth class in the wire-schema divergence ledger, `deliberate-probe`.** The `0.2.0`
+  runner's `2026-07-28` scenarios send messages they know to be invalid — three
+  `server/discover` requests missing the `_meta` the revision requires, two malformed
+  `inputResponses` — to watch the server reject them. The runner's own `wire-schema-valid`
+  check judges only the implementation's messages, so it never flags these; the validator
+  judges both directions and does. The five are recorded under the new class with links to
+  the scenario sources at `v0.2.0`, and the ledger's policy text and
+  `docs/plan/03-conformance-strategy.md` say what the class means
+  (`xtask/src/agreement/schema_ledger.rs`, `conformance/wire-schema-divergences.json`).
+- **The client leg fails a scenario that leaves no `checks.json`.** Since `0.2.0` the
+  runner answers a scenario outside its `--spec-version` window with a `SKIPPED` line and
+  exit 0, writing nothing, and on 2026-12-29 fourteen of the twenty-eight `auth/*`
+  scenarios read as passed for one run that way. The gate now passes `--force` on every
+  client scenario it names and requires exactly one new `checks.json` per scenario
+  (`xtask/src/conformance/client.rs`). All twenty-eight pass: 930 checks, none failing.
+- **`cargo xtask suite-currency` reads an `alpha` dist-tag that is a pre-release of
+  `latest` as superseded by it** and holds the draft pin to `latest` in that case — the
+  state npm is in since `0.2.0` shipped with `alpha` still at `0.2.0-alpha.12`
+  (`xtask/src/suite_currency.rs`, with a test for the rule).
+- **Registry entry `PROG-020`** (`2026-07-28`, `basic/patterns/progress`): every request
+  MUST include the required `_meta` fields — a clause `cargo xtask spec-drift` found
+  unregistered. Three quotes the specification reworded (`BASE-074`, `ELIC-060`,
+  `RES-015`) are re-quoted, the censuses in `sources.json` corrected, and the new
+  `extensions/events/overview` page recorded out of scope with a deferral row
+  (`mcp-events-extension`, review by 2027-03-31). `spec-drift` is clean again: 363 MUST,
+  196 SHOULD and 100 MAY keywords across the 25 in-scope pages, each inside a quote. The
+  golden reports and pages are re-blessed for it (`PROG-020` is excluded, with its reason in
+  `corpus/golden/exclusions`, so a `2026-07-28` session now counts 301 excluded clauses, not
+  300) and for the vendored schema's new upstream commit in every report's `schema` link.
+
+### Changed
+
+- **The official suite pins are `0.2.0`**, the first stable release since `0.1.16`
+  (2026-03-30), for both the `2025-11-25` gate (`VERSION`) and the `2026-07-28` ratchet
+  (`DRAFT_SUITE_VERSION`, from `0.2.0-alpha.12`). Measured against it: the everything
+  server passes all 33 server scenarios at `2025-11-25` (92 checks, among them the new
+  `server-session-lifecycle`); the reference host passes the five protocol scenarios and
+  all twenty-eight `auth/*` scenarios, so `conformance/expected-failures.yaml` is empty —
+  `auth/2025-03-26-oauth-metadata-backcompat`, its one entry at `0.1.16`, passes against
+  the `0.2.0` fixture; the `2026-07-28` ratchet is re-recorded at **95 passing, 14 failing,
+  2 warnings over 37 scenarios** (`conformance/draft-readiness.json`). The fourteen are a
+  single gap: `0.2.0`'s SEP-2322 `InputRequiredResult` scenarios and its wider
+  `server-stateless` call diagnostic tools the everything server does not have
+  (`test_input_required_result_*`, `test_missing_capability`, `test_streaming_elicitation`,
+  `test_logging_tool`, `test_trigger_tool_change`, `test_trigger_prompt_change`), and each
+  reports *tool not found*. Every check `alpha.12` had still passes.
+- **The one explained server-side agreement divergence moved scenarios.** Upstream
+  conformance#338 (the `dns-rebinding-protection` probe never sent
+  `notifications/initialized`) was fixed in `0.2.0`; the same omission now comes from
+  `server-initialize`'s raw session-id probe, and the `LIFE-003` entry in
+  `conformance/agreement-divergences.json` says so.
+- **Rust 1.101.0** is the pinned toolchain (`rust-toolchain.toml`, the CI matrix, the
+  container images); the MSRV stays 1.88. rmcp 3.17.0's `Peer` holds a `std::sync::Mutex`,
+  which makes clippy's `significant_drop_tightening` read ordinary client handles as
+  locks to drop early; each such site carries a documented `allow`.
+- **Dependencies, to the newest releases outside the seven-day cooldown on 2026-12-29:**
+  rmcp 3.17.0 (from 3.11.0; its `rmcp-macros` requirement is exact since 3.15.0, so the
+  everything server's ceiling shim is now only what keeps a minor bump deliberate),
+  jsonschema 0.67 (from 0.60), nix 0.32, `http` 1.2 as a floor, and the lockfiles with
+  them. rmcp 3.17.0 itself was published 2026-12-22 13:53 UTC, six days and sixteen hours
+  before the lock was written — inside the cooldown by hours, and recorded here as the
+  one deliberate exception; 3.17.1 (2026-12-28) is not taken. The interop crate's and the
+  fuzz crate's lockfiles follow the same rule; the Go interop module moves to go-sdk
+  v1.9.1 and the other interop pins to the Dependabot proposals of the week
+  (`interop/sdk-pins.env`). cargo-deny's `skip` list is rewritten for the tree as it is
+  (`windows-*` duplicates from process-wrap 11; the sha2 and getrandom entries removed),
+  and its `ignore` for RUSTSEC-2026-0543 (chrono, unmaintained) is now a note, because
+  under config v2 that check never reached a transitive crate and the entry only drew a
+  warning.
+- **The cross-architecture job runs the QEMU user-mode binaries by their Debian names**
+  (`qemu-s390x`, `qemu-ppc`, from the `qemu-user` package) and the hints follow
+  (`.cargo/config.toml`, `xtask/src/cross_arch.rs`, `scheduled.yml`).
+
+### Fixed
+
+- **The reference host sends `MCP-Protocol-Version` on every request after
+  `initialize` in its SSE-resumption dance** (`resume.rs`, the `sse-retry` scenario). It
+  did not: the dance drives rmcp's `StreamableHttpClient` seam directly and passed empty
+  headers, and nothing had judged it, because the `0.1.16` fixture negotiated
+  `2025-03-26`, a revision the validator has no registry for. `0.2.0`'s fixture
+  negotiates `2025-11-25`, the session is judged, and `LIFE-018`/`TRAN-017` found the
+  missing header. The negotiated version now travels with the session id, and the
+  module's scripted-seam test asserts the header on the notification, the call and the
+  reconnect, and its absence on `initialize`.
+- **The recorder's TLS connector keeps rustls's `ring` provider deliberately.**
+  rustls 0.23.48 deprecates `rustls::crypto::ring::default_provider()` for lacking
+  post-quantum key exchange; `aws-lc-rs` fails this repository's licence allowlist and
+  needs a C toolchain, so the deprecation is expected at the one call site with the reason
+  beside it (`crates/mcp-trace-capture/src/http/connect.rs`).
+
+### Security
+
+- **Four RustSec advisories left the tree with the lockfile update:** RUSTSEC-2026-0592,
+  -0649, -0650 and -0659, and the yanked `pin-project-lite`, `serde`, `serde_core` and
+  `serde_derive` releases the previous lock held. `cargo deny check` is clean (one
+  pre-existing informational warning, now a note).
+
 ## [0.7.1] - 2026-11-22
 
 **A patch release, and the first release of everything `0.7.0` lists.** `0.7.0` was

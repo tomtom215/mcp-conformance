@@ -350,6 +350,10 @@ async fn discovery_policy_calls_every_tool_with_synthesized_arguments() {
 }
 
 #[tokio::test]
+// The client handle holds rmcp 3.17.0's `Peer`, whose `std::sync::Mutex` makes
+// clippy's `significant_drop_tightening` read it as a lock to drop early; the
+// test uses it to its end.
+#[allow(clippy::significant_drop_tightening)]
 async fn listing_failure_spends_the_budget_and_the_budget_decides() {
     // Discovery itself failing is an error like any other: with no budget the
     // run stops exhausted; with budget it is recorded and tolerated (there is
@@ -416,6 +420,39 @@ async fn listing_failure_spends_the_budget_and_the_budget_decides() {
         "one error within a budget of one, nothing left to call: {tolerated:?}"
     );
     assert_eq!(tolerated.errors, 1);
+}
+
+#[tokio::test]
+async fn the_echo_policy_fails_the_listing_when_the_focal_tool_is_not_listed() {
+    // The suite's json-schema-2020-12-preservation scenario names two tools
+    // the everything server does not have. Against it the plan must stop at
+    // the listing — one error, no turn, the missing tool named — rather than
+    // echo some other tool's schema and let the scenario judge the wrong one.
+    let (client, _) = connect(InteractionScript::default()).await;
+    let report = run(
+        &client,
+        &RunPlan {
+            turn_limit: Some(1),
+            error_budget: 0,
+            calls: CallPolicy::EchoInputSchema {
+                focal: "json_schema_echo_focal_that_is_not_served".to_owned(),
+                echo: "json_schema_echo".to_owned(),
+            },
+            log_level: None,
+            trace_parent: None,
+        },
+        &CancellationToken::new(),
+    )
+    .await;
+    assert_eq!(report.stop, StopReason::ErrorBudgetExhausted, "{report:?}");
+    assert_eq!(report.turns, 0, "listing is not a turn");
+    assert_eq!(report.outcomes[0].tool, "tools/list");
+    let reason = report.outcomes[0].result.as_ref().unwrap_err();
+    assert!(
+        reason.contains("json_schema_echo_focal_that_is_not_served"),
+        "{reason}"
+    );
+    client.cancel().await.expect("clean shutdown");
 }
 
 #[tokio::test]

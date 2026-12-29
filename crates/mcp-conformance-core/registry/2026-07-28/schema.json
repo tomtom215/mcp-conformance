@@ -77,7 +77,7 @@
       },
       "source": {
         "section": "basic/index#$ref-resolution",
-        "quote": "Implementations MUST NOT automatically dereference `$ref` values that resolve to a network URI."
+        "quote": "Implementations MUST NOT automatically dereference `$ref` values that resolve to a network URI, including a relative `$ref` such as `address.json` under an `https:` `$id`."
       },
       "exclusion": "Whether an implementation dereferenced a `$ref` is an outbound fetch to a third party, not an MCP message; nothing in the recorded session distinguishes a resolved reference from an unresolved one."
     },

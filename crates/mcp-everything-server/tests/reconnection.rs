@@ -24,6 +24,10 @@ use rmcp::model::CallToolRequestParams;
 const PATIENCE: Duration = Duration::from_secs(30);
 
 #[tokio::test]
+// `client` is an rmcp `RunningService`, whose `Peer` holds a `Mutex` since
+// rmcp 3.17.0 and so counts as a significant drop to the lint; it is used to
+// the end of the test.
+#[allow(clippy::significant_drop_tightening)]
 async fn without_an_http_stream_the_tool_is_listed_and_answers_directly() {
     let (server_io, client_io) = tokio::io::duplex(4096);
     tokio::spawn(async move {

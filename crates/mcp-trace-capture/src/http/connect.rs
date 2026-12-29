@@ -38,18 +38,31 @@ pub(super) type Connector = HttpConnector;
 pub(super) fn connector(https: bool) -> io::Result<Connector> {
     #[cfg(feature = "tls")]
     let connector = {
+        // rustls 0.23.48 deprecated `ring::default_provider()` because the ring
+        // provider has no post-quantum key exchange (X25519MLKEM768). This is
+        // a deliberate hold, not an oversight: the only other provider rustls
+        // ships, aws-lc-rs, carries licences outside `deny.toml`'s allowlist and
+        // needs a C toolchain, which is why `deny.toml` keeps ring's duplicate
+        // getrandom and windows-sys. Classical TLS 1.2/1.3 is what the servers
+        // this tool records offer today. `expect`, so the day rustls drops the
+        // deprecation (or the `ring` provider) the build says so.
+        #[expect(
+            deprecated,
+            reason = "ring stays rustls's provider here: aws-lc-rs fails the licence allowlist and needs a C toolchain (deny.toml); classical key exchange suffices for the upstreams recorded"
+        )]
+        fn provider() -> rustls::crypto::CryptoProvider {
+            rustls::crypto::ring::default_provider()
+        }
         let builder = hyper_rustls::HttpsConnectorBuilder::new();
         let builder = if https {
-            builder.with_provider_and_native_roots(rustls::crypto::ring::default_provider())?
+            builder.with_provider_and_native_roots(provider())?
         } else {
             builder.with_tls_config(
-                rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
-                    rustls::crypto::ring::default_provider(),
-                ))
-                .with_safe_default_protocol_versions()
-                .map_err(io::Error::other)?
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth(),
+                rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(provider()))
+                    .with_safe_default_protocol_versions()
+                    .map_err(io::Error::other)?
+                    .with_root_certificates(rustls::RootCertStore::empty())
+                    .with_no_client_auth(),
             )
         };
         builder.https_or_http().enable_http1().build()

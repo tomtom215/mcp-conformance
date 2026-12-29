@@ -58,7 +58,7 @@ Bounds (`--max-requests`, `--max-tool-calls`,
 For `test`: Node.js 18 or newer, with `npx`, on `PATH`. The official suite is a Node package; `test`
 checks for Node, says what to install when it is missing, and never installs anything
 itself. npx fetches the suite at exactly the version this build pins
-(`@modelcontextprotocol/conformance` `0.1.16`), and `test` reads the suite's own
+(`@modelcontextprotocol/conformance` `0.2.0`), and `test` reads the suite's own
 `--version` back before running it: a different version is refused, never used.
 
 ## Testing a server
@@ -88,8 +88,9 @@ the server, so they are not run, and the report says so.
 mcp-conformance test --client-command "node my_client.js"
 ```
 
-The suite runs the command once per scenario — by default its four protocol scenarios
-(`initialize`, `tools_call`, `elicitation-sep1034-client-defaults`, `sse-retry`) — through
+The suite runs the command once per scenario — by default its five protocol scenarios
+(`initialize`, `tools_call`, `elicitation-sep1034-client-defaults`, `sse-retry`,
+`json-schema-2020-12-preservation`) — through
 a shell, with its test server's URL appended; `test` puts the recorder's HTTP proxy
 between the two. Name other scenarios with `--scenario`, repeatable.
 
@@ -340,7 +341,7 @@ use mcp_conformance_cli::agreement::{Baseline, ValidatorFailure, reconcile};
 let failures = [ValidatorFailure::new("001.jsonl", "BASE-003", "a request id reused")];
 let reconciliation = reconcile(&Baseline::default(), &failures);
 assert!(!reconciliation.holds(), "an unexplained failure is a divergence");
-assert_eq!(mcp_conformance_cli::suite::VERSION, "0.1.16");
+assert_eq!(mcp_conformance_cli::suite::VERSION, "0.2.0");
 ```
 
 ## License

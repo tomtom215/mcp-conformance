@@ -436,10 +436,10 @@ jobs:
       matrix:
         include:
           - rust_target: s390x-unknown-linux-gnu
-            apt: gcc-s390x-linux-gnu qemu-user-static
+            apt: gcc-s390x-linux-gnu qemu-user
             note: s390x 64-bit BE
           - rust_target: powerpc-unknown-linux-gnu
-            apt: gcc-powerpc-linux-gnu qemu-user-static
+            apt: gcc-powerpc-linux-gnu qemu-user
             note: powerpc 32-bit BE
           - rust_target: i686-unknown-linux-gnu
             apt: gcc-multilib

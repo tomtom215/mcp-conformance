@@ -199,14 +199,20 @@ message one side flags and the other does not, or a flagged message no tapped se
 carries, is a divergence. Each is explained in
 `conformance/wire-schema-divergences.json` — leg, kind, a required `message_contains`
 filter, a triage class, an upstream link and a reason — or fails the run, and an entry
-that explains nothing in a compared run is stale and fails it too. The ledger admits a
-fourth class, `schema-pin-skew`, because the runner bundles its own copy of each
-revision's schema and this validator vendors `wire_schema::UPSTREAM_COMMIT` with its
-own errata, so two correct readings can differ. The pinned `0.1.16` predates the
-check: on the pinned run the runner's green verdict is its whole side, and any message
-the validator flags is a divergence, exactly as a failing requirement row is. The
-message-level comparison proper runs wherever the runner reports the check — the
-scheduled alpha-tracking job (`MCP_SUITE_VERSION`), and
+that explains nothing in a compared run is stale and fails it too. The ledger admits two
+classes of its own beside the calibration policy's three. `schema-pin-skew`, because
+the runner bundles its own copy of each revision's schema and this validator vendors
+`wire_schema::UPSTREAM_COMMIT` with its own errata, so two correct readings can differ.
+`deliberate-probe` (since suite `0.2.0`, 2026-12-29), because the runner's `2026-07-28`
+scenarios send messages they know to be invalid — a `server/discover` without `_meta`,
+an `inputResponses` of the wrong shape — to watch the server reject them; the runner's
+check judges only the implementation's messages, the validator judges both directions,
+and the entry names the probe (`origin: harness`) rather than call either side wrong. The pinned `0.2.0` reports the
+check on every scenario (`0.1.16`, pinned until 2026-12-29, predated it: there the
+runner's green verdict was its whole side, and any message the validator flagged was a
+divergence, exactly as a failing requirement row is). The
+message-level comparison runs wherever the runner reports the check — the pinned
+`2025-11-25` gate, the scheduled alpha-tracking job (`MCP_SUITE_VERSION`), and
 `cargo xtask draft-readiness` (one leg since 2026-11-20: the server's `2026-07-28`
 mode), whose sessions are judged at `2026-07-28`, the revision the runner validates
 against. The
@@ -237,16 +243,23 @@ offline. The table and its triage: [book/src/mcpsnoop.md](../../book/src/mcpsnoo
 
 ## Official-suite version policy
 
-- **Pin** the stable line (`0.1.16` as of 2026-06-11 — [register 2.4](01-ecosystem-context.md))
+- **Pin** the stable line (`0.2.0` since 2026-12-29; `0.1.16` from 2026-06-11 until then —
+  [register 2.4](01-ecosystem-context.md))
   via an exact version (`VERSION` in `crates/mcp-conformance-cli/src/suite.rs`, which
   `xtask` and `mcp-conformance test` both run);
-  upgrades are deliberate PRs with a diff of scenario changes.
+  upgrades are deliberate PRs with a diff of scenario changes. Since `0.2.0` the runner
+  selects scenarios by `--spec-version` and skips, with exit 0 and no `checks.json`, one
+  outside the window it names; the gate passes `--spec-version 2025-11-25` on every
+  invocation, `--force` on the client scenarios it names, and fails a scenario that leaves
+  no `checks.json` (`xtask/src/conformance/client.rs`), because on 2026-12-29 fourteen
+  `auth/*` scenarios read as passed for one run that way.
 - **Track** the `0.2.0-alpha` line in a scheduled, non-blocking CI job so breakage arrives as
   an early warning, not a release-day surprise. That job floats the `alpha` dist-tag *by
   design* — it exists to hear upstream churn coming — and stays at the registry's revision,
   so it is signal to read, never a gate.
 - **Measure** the next revision separately and *gate* it: `DRAFT_SUITE_VERSION` in
-  `xtask/src/draft_readiness.rs` pins an exact alpha (`0.2.0-alpha.12`) and runs the
+  `xtask/src/draft_readiness.rs` pins an exact version (`0.2.0`, the same as the stable
+  pin since 2026-12-29; `0.2.0-alpha.12` before) and runs the
   runner's `2026-07-28` scenarios against the server once per revision the server can
   serve, ratcheting every check's status against `conformance/draft-readiness.json`. Floating and pinned are not
   interchangeable here: a tracking job wants the newest thing upstream has, a ratchet
@@ -254,14 +267,18 @@ offline. The table and its triage: [book/src/mcpsnoop.md](../../book/src/mcpsnoo
   different pins rather than one job with a compromise.
 - **The two pins have different triggers**, and conflating them was a mistake this
   document made until 2026-08-18. `SUITE_VERSION` gates the *released* revision, so it
-  waits for a stable release to exist — `0.1.16` is still the only one. `DRAFT_SUITE_VERSION`
+  waits for a stable release to exist — `0.1.16` was the only one until `0.2.0` on
+  2026-12-17. `DRAFT_SUITE_VERSION`
   measures readiness against a scenario set that is *itself* pre-release and moving, so
   holding it back does not keep the measurement stable, it makes it describe an
-  increasingly old question. It therefore advances to the newest alpha carrying the
+  increasingly old question. It therefore advances to the newest release carrying the
   `2026-07-28` scenarios, deliberately, with a `BLESS=1` re-measurement and a scenario
   diff review in the same commit. Holding at `alpha.9` for six weeks cost exactly what
   that argument predicts: `alpha.11` added a `wire-schema-valid` check that the ratchet
-  had no way to see.
+  had no way to see. When the newest such release is a stable one — as `0.2.0` is, and
+  the `alpha` dist-tag still names its own pre-release `0.2.0-alpha.12` — the two pins
+  coincide, and `cargo xtask suite-currency` reads an `alpha` tag that is a pre-release
+  of `latest` as superseded by it (`xtask/src/suite_currency.rs`, 2026-12-29).
 - **Neither pin may fall behind unnoticed.** `cargo xtask suite-currency` asks npm what
   the `latest` and `alpha` dist-tags currently point at and fails when either differs
   from its pin. It runs in the weekly `claims-expire` job, so a red run files a tracking

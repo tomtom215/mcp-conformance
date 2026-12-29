@@ -396,9 +396,9 @@ mod tests {
         /// Canonical output is a fixpoint: it reparses, and canonicalizing the
         /// reparse is byte-identical. (Value-level equality is deliberately NOT
         /// asserted: JCS folds `-0.0` to `0` and `2.0` to `2`, which changes the
-        /// serde_json number *arm* while preserving the numeric value — and this
+        /// `serde_json` number *arm* while preserving the numeric value — and this
         /// property still catches 1-ULP float parse drift, which is why the
-        /// workspace pins serde_json's `float_roundtrip` feature.)
+        /// workspace pins `serde_json`'s `float_roundtrip` feature.)
         #[test]
         fn canonical_form_is_a_parse_fixpoint(value in arbitrary_json()) {
             let canonical = to_canonical_string(&value);

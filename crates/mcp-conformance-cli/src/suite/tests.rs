@@ -137,7 +137,7 @@ fn the_pins_are_exact_versions() {
 }
 
 #[test]
-fn the_auth_lists_are_disjoint_and_together_the_twenty_two_the_pin_lists() {
+fn the_auth_lists_are_disjoint_and_together_the_thirty_three_the_pin_lists() {
     let mut all: Vec<&str> = AUTH_CLIENT_SCENARIOS
         .iter()
         .chain(&AUTH_CLIENT_SCENARIOS_NOT_RUN)
@@ -148,7 +148,7 @@ fn the_auth_lists_are_disjoint_and_together_the_twenty_two_the_pin_lists() {
     all.dedup();
     assert_eq!(
         all.len(),
-        22,
+        33,
         "a scenario is in both lists, or twice in one"
     );
     // None of them is in the default set a third-party client is run against.
