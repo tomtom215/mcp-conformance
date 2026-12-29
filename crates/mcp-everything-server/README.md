@@ -90,20 +90,24 @@ is almost certainly the client's.
   caching hints on cacheable results. An `initialize` sent to it is refused
   with `-32022` naming the versions it does speak, rather than negotiated into
   a handshake that leads nowhere. The suite's 37 `2026-07-28` scenarios score
-  **95 passing / 14 failing** (two warnings) against this mode at the pinned
-  `0.2.0` — the fourteen are the SEP-2322 `InputRequiredResult` and SEP-2575
-  diagnostic tools `0.2.0` expects (`test_input_required_result_*`,
-  `test_missing_capability`, `test_streaming_elicitation`, `test_logging_tool`,
-  `test_trigger_*_change`), which this server does not have yet — and the
-  repository's own requirement registry
-  evidences **149 of the 201 judgeable clauses** across nine committed
+  **119 passing / 0 failing** (no warnings) against this mode at the pinned
+  `0.2.0`, the SEP-2322 `InputRequiredResult` and SEP-2575 diagnostic tools
+  `0.2.0` names included (`test_input_required_result_*` and the prompt
+  `test_input_required_result_prompt`, `test_missing_capability`,
+  `test_streaming_elicitation`, `test_logging_tool`; listed only at this
+  revision) — and the repository's own requirement registry
+  evidences **152 of the 201 judgeable clauses** across nine committed
   captures — five of it over both transports, with 0 fail on the conforming
   ones, and four of the official SDKs' conformance servers — and everything
   the sessions never touched reported *not observed* rather than counted as a
   pass. Server-to-client requests go by SEP-2322's MRTR pattern at this
   revision — `elicitation/create` and `sampling/createMessage` are *returned*
   inside an `input_required` result and the client retries — because the
-  revision forbids sending them independently. `logging/setLevel` is gone with
+  revision forbids sending them independently. The `requestState` those
+  results carry is integrity-protected (HMAC-SHA-256 under a per-process key)
+  and remembers what earlier rounds answered, so a retry is asked only for what
+  is still missing and a state the server did not issue is refused with
+  `-32602`. `logging/setLevel` is gone with
   it: log notifications ride only requests whose `_meta` asked for them.
   `test_url_elicitation` is not listed at all, its feature having been removed.
 - A binary serving both transports: `mcp-everything-server --transport stdio`

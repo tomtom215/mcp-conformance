@@ -9,13 +9,14 @@
 //! description (the scenarios require one). Those four are `prompts/list`'s
 //! first page; the second carries [`AUDIO_PROMPT`] ([`crate::pagination`]).
 
+use rmcp::handler::server::router::prompt::PromptRouter;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{AudioContent, ContentBlock, Prompt, PromptMessage, Role};
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, prompt, prompt_router};
 
 use crate::fixtures::{TINY_PNG_BASE64, TINY_WAV_BASE64};
-use crate::server::EverythingServer;
+use crate::server::{EverythingServer, ServedRevision};
 
 /// Arguments of `test_prompt_with_arguments`.
 #[derive(Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -134,6 +135,21 @@ impl EverythingServer {
             ),
             PromptMessage::new_text(Role::User, "Please transcribe the audio above."),
         ])
+    }
+}
+
+/// Every prompt the server exposes at `revision`; [`EverythingServer::serving`]
+/// is the single caller, so the prompt inventory has one assembly point.
+///
+/// The SEP-2322 prompt (`test_input_required_result_prompt`) answers
+/// with an `InputRequiredResult`, which `2025-11-25` does not define, so it is
+/// routed only when the served revision is `2026-07-28`.
+pub(crate) fn all_prompts(revision: ServedRevision) -> PromptRouter<EverythingServer> {
+    let routed = EverythingServer::prompt_router_all();
+    if revision.is_stateless() {
+        routed.with_route(crate::interactive::diagnostics::input_required_prompt_route())
+    } else {
+        routed
     }
 }
 

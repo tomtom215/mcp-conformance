@@ -25,15 +25,25 @@ exposes, with every figure traced to a command.
    and was not run. Manifests changed this session: `http >= 1.2` (reference host, now
    feature `http` rather than `oauth`), `nix >= 0.32`, `jsonschema >= 0.60.1, < 0.68`,
    `rmcp >= 3.17.0, < 4`, `rustls >= 0.23.48`.
-2. **The everything server's next work item is fixed by measurement:** the official suite
-   `0.2.0` scores it **95 passing / 14 failing / 2 warnings over 37 `2026-07-28` scenarios**
-   (`conformance/draft-readiness.json`), and the fourteen are one cause, the SEP-2322 and
-   SEP-2575 diagnostic tools `0.2.0` expects and the server does not have. The contracts are
-   written out in [register row 2.15](../plan/01-ecosystem-context.md) from the `v0.2.0`
-   sources (`src/scenarios/server/input-required-result.ts`,
-   `input-required-result-helpers.ts`, `stateless.ts`). The seam to build on is
-   `crates/mcp-everything-server/src/interactive/mrtr.rs` (`ask`, `Round`, one input key
-   today). When they land, re-record with `BLESS=1 cargo xtask draft-readiness` in the same
+2. **The `2026-07-28` ratchet reads 119 passing / 0 failing / 0 warnings over 37
+   scenarios** (`conformance/draft-readiness.json`, re-recorded with `BLESS=1`), up from
+   95 / 14 / 2 earlier the same day. The fourteen were the SEP-2322 and SEP-2575 diagnostic
+   tools `0.2.0` expects; they exist now (`crates/mcp-everything-server/src/interactive/
+   diagnostics.rs`, listed only at `2026-07-28`), on a reworked MRTR seam
+   (`interactive/mrtr.rs`: `Session::gather` asks for several keys, validates each answer
+   against rmcp's result type, re-asks only the missing ones; `mrtr/state.rs` signs the
+   `requestState` with HMAC-SHA-256 under a per-process key, so a tampered one is `-32602`).
+   The contracts they were built to are in [register row 2.15](../plan/01-ecosystem-context.md).
+   Four crates entered the server's manifest for it (`hmac`, `sha2`, `getrandom`,
+   `base64`; only `hmac` is new to the lock). The same lock change moves `errno`,
+   `tempfile` and `winapi-util` from `windows-sys` 0.52.0 to the 0.61.2 already locked:
+   adding `hmac` made cargo re-resolve, each of the three admits both versions, and the
+   resolver took the highest locked one. Verified by applying the manifest diff alone to
+   the parent commit and running `cargo metadata --offline`, which reproduces the move;
+   nothing new was fetched, and `ring` 0.17.14 still uses 0.52.0, so both versions stay.
+   The three draft captures were re-recorded
+   (`corpus/draft/captured/*2026-07-28*`) and the goldens re-blessed. Should a later change
+   move the ratchet again, re-record with `BLESS=1 cargo xtask draft-readiness` in the same
    commit.
 3. **rmcp 3.17.0 was taken inside the seven-day cooldown by hours** (published
    2026-12-22 13:53 UTC; the lock was written 2026-12-29 ~06:00 UTC). It is outside from
@@ -92,7 +102,6 @@ Figures are from the commands named; the gate logs are not committed.
 
 ## Not done
 
-- **The fourteen `2026-07-28` failures** (item 2 above). Not started; measured and recorded.
 - **The `2026-07-28` client lifecycle in the reference host** (stateless `server/discover`,
   per-request `_meta`), which would let the eleven `2026-07-28` `auth/*` scenarios run at
   their own revision and open a client-side draft ratchet. Not started.

@@ -104,7 +104,7 @@ impl EverythingServer {
     pub fn serving(revision: ServedRevision) -> Self {
         Self {
             tool_router: crate::tools::all_tools(revision),
-            prompt_router: Self::prompt_router_all(),
+            prompt_router: crate::prompts::all_prompts(revision),
             subscriptions: Arc::new(Mutex::new(HashSet::new())),
             log_level: Arc::new(Mutex::new(logging::default_level())),
             revision,

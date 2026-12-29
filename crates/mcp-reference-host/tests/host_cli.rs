@@ -268,11 +268,13 @@ fn the_subscribe_and_sweep_phases_both_run_and_report() {
     );
     assert!(stderr.contains("ended graceful"), "{stderr}");
 
-    // The sweep phase: a step count, and the one deliberate failure. Fifteen
+    // The sweep phase: a step count, and the one deliberate failure. Sixteen
     // steps: every listing is followed to its second page, which adds one
-    // resource, one template and one prompt to what is read.
+    // resource, one template and one prompt to what is read, and the prompt
+    // that asks for its context through an `InputRequiredResult` is
+    // completed, not left as an error.
     assert!(
-        stderr.contains("swept 15 step(s), 1 drew errors"),
+        stderr.contains("swept 16 step(s), 1 drew errors"),
         "the sweep phase must run and report: {stderr}"
     );
     assert!(
@@ -280,9 +282,9 @@ fn the_subscribe_and_sweep_phases_both_run_and_report() {
         "including the read that is meant to fail: {stderr}"
     );
     // And the tool loop still ran, with the log level asked for.
-    // Nineteen: every tool the server lists across both pages of
+    // Thirty: every tool the server lists across both pages of
     // `tools/list`, the second reached by following its `nextCursor`.
-    assert!(stderr.contains("completed 19 turn(s)"), "{stderr}");
+    assert!(stderr.contains("completed 30 turn(s)"), "{stderr}");
 }
 
 /// The probe session, driven through the binary.

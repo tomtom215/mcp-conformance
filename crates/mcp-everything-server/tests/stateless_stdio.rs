@@ -287,13 +287,32 @@ fn a_retry_missing_the_requested_input_is_asked_again() {
     // reading whatever *is* in the map, which would consume an answer meant
     // for a different input request.
     let mut server = Server::start();
-    let call = r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{"elicitation":{}}},"name":"test_elicitation","arguments":{"message":"hi"},"inputResponses":{"not-the-key":{"action":"accept"}},"requestState":"test_elicitation:1"}}"#;
-    let answer = server.exchange(call, 1);
+    let call = r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{"elicitation":{}}},"name":"test_elicitation","arguments":{"message":"hi"}}}"#;
+    let asked = server.exchange(call, 1);
+    let state = asked["result"]["requestState"]
+        .as_str()
+        .expect("requestState")
+        .to_owned();
+    let retry = format!(
+        r#"{{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{{"_meta":{{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{{"elicitation":{{}}}}}},"name":"test_elicitation","arguments":{{"message":"hi"}},"inputResponses":{{"not-the-key":{{"action":"accept"}}}},"requestState":"{state}"}}}}"#
+    );
+    let answer = server.exchange(&retry, 2);
     assert_eq!(answer["result"]["resultType"], "input_required", "{answer}");
-    assert_eq!(
-        answer["result"]["requestState"], "test_elicitation:2",
+    assert_ne!(
+        answer["result"]["requestState"], state,
         "the round advances, so a trace shows two asks rather than one: {answer}"
     );
+}
+
+#[test]
+fn a_state_this_server_did_not_issue_is_refused() {
+    // MRTR-007/008: `requestState` is attacker-controlled and this server's
+    // carries what earlier rounds answered, so one that fails verification
+    // is refused with `-32602` — never read, never re-asked around.
+    let mut server = Server::start();
+    let forged = r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{"elicitation":{}}},"name":"test_elicitation","arguments":{"message":"hi"},"inputResponses":{"input":{"action":"accept"}},"requestState":"test_elicitation:1"}}"#;
+    let answer = server.exchange(forged, 1);
+    assert_eq!(answer["error"]["code"], -32602, "{answer}");
 }
 
 #[test]

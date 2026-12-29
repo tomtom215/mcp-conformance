@@ -10,6 +10,9 @@
 //! advertised capability first and returns a protocol error when the client
 //! cannot answer — the scenarios' "if the client doesn't support X, return
 //! an error" clause.
+//!
+//! `diagnostics` adds the tools and the prompt the `2026-07-28` scenarios
+//! name, which exist only at that revision.
 
 use std::collections::BTreeMap;
 
@@ -30,9 +33,25 @@ use rmcp::{RoleServer, tool, tool_router};
 use crate::server::{EverythingServer, ServedRevision};
 
 mod capability;
+pub(crate) mod diagnostics;
 mod mrtr;
 use capability::Required;
 use mrtr::{Ask, Interaction, Round};
+
+/// The MRTR fields of a `prompts/get`, carried to the prompt handler through
+/// the request's extensions.
+///
+/// rmcp's `PromptContext` has no place for `inputResponses` or
+/// `requestState`, so the server's `prompts/get` puts them here before
+/// routing; a prompt that asks for input reads them back. Tools do not need
+/// this: their router has extractors for both.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Retry {
+    /// The `requestState` the client echoed back, if any.
+    pub(crate) state: Option<String>,
+    /// The `inputResponses` the client supplied, if any.
+    pub(crate) responses: Option<rmcp::model::InputResponses>,
+}
 
 /// Arguments for `test_sampling`.
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]

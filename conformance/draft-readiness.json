@@ -1,8 +1,8 @@
 {
   "_policy": "Measured by `cargo xtask draft-readiness`: the status of every check the official runner's 2026-07-28 scenarios report against the everything server's 2026-07-28 mode. Scenario keys are `<served revision>/<scenario>` (the legacy mode was measured too until 2026-11-20, when it stopped naming a revision it does not serve). The gate fails on ANY change — a lost pass is a regression, a gained one is progress that gets recorded deliberately (BLESS=1) in the commit that earned it. Statuses are verbatim: INFO is the runner's informational outcome and is neither a pass nor a failure. Passing the runner is not the same as conforming: these scenarios come from a pre-release suite, so the check set itself can still move, and the runner judges a subset of what the registry in this workspace judges.",
-  "failing": 14,
+  "failing": 0,
   "informational": 0,
-  "passing": 95,
+  "passing": 119,
   "scenarios": {
     "2026-07-28/caching": {
       "sep-2549-cache-scope-valid": "SUCCESS",
@@ -23,51 +23,59 @@
       "localhost-host-valid-accepted": "SUCCESS"
     },
     "2026-07-28/input-required-result-basic-elicitation": {
-      "sep-2322-elicitation-incomplete": "FAILURE",
+      "sep-2322-elicitation-complete": "SUCCESS",
+      "sep-2322-elicitation-incomplete": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-basic-list-roots": {
-      "sep-2322-list-roots-incomplete": "FAILURE",
+      "sep-2322-list-roots-complete": "SUCCESS",
+      "sep-2322-list-roots-incomplete": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-basic-sampling": {
-      "sep-2322-sampling-incomplete": "FAILURE",
+      "sep-2322-sampling-complete": "SUCCESS",
+      "sep-2322-sampling-incomplete": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-capability-check": {
-      "sep-2322-respect-client-capabilities": "FAILURE",
+      "sep-2322-respect-client-capabilities": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-ignore-extra-params": {
-      "sep-2322-ignore-unexpected-params": "WARNING",
+      "sep-2322-ignore-unexpected-params": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-missing-input-response": {
-      "sep-2322-missing-response-rerequests": "WARNING",
+      "sep-2322-missing-response-rerequests": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-multi-round": {
-      "sep-2322-multi-round-r1": "FAILURE",
+      "sep-2322-multi-round-r1": "SUCCESS",
+      "sep-2322-multi-round-r2": "SUCCESS",
+      "sep-2322-multi-round-r3": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-multiple-input-requests": {
-      "sep-2322-multiple-inputs-incomplete": "FAILURE",
+      "sep-2322-multiple-inputs-complete": "SUCCESS",
+      "sep-2322-multiple-inputs-incomplete": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-non-tool-request": {
-      "sep-2322-non-tool-incomplete": "FAILURE",
+      "sep-2322-non-tool-complete": "SUCCESS",
+      "sep-2322-non-tool-incomplete": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-request-state": {
-      "sep-2322-request-state-incomplete": "FAILURE",
+      "sep-2322-request-state-complete": "SUCCESS",
+      "sep-2322-request-state-incomplete": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-result-type": {
-      "sep-2322-result-type-included": "FAILURE",
+      "sep-2322-result-type-included": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-tampered-state": {
-      "sep-2322-reject-tampered-state": "FAILURE",
+      "sep-2322-reject-tampered-state": "SUCCESS",
       "wire-schema-valid": "SUCCESS"
     },
     "2026-07-28/input-required-result-unsupported-methods": {
@@ -136,9 +144,9 @@
       "sep-2575-http-server-method-not-found-404-ping": "SUCCESS",
       "sep-2575-http-server-method-not-found-404-resources-subscribe": "SUCCESS",
       "sep-2575-http-server-method-not-found-404-resources-unsubscribe": "SUCCESS",
-      "sep-2575-http-server-no-independent-requests-on-stream": "FAILURE",
+      "sep-2575-http-server-no-independent-requests-on-stream": "SUCCESS",
       "sep-2575-http-server-unsupported-version-400": "SUCCESS",
-      "sep-2575-missing-capability-http-400": "FAILURE",
+      "sep-2575-missing-capability-http-400": "SUCCESS",
       "sep-2575-request-meta-client-info-optional": "SUCCESS",
       "sep-2575-request-meta-invalid-missing-client-capabilities": "SUCCESS",
       "sep-2575-request-meta-invalid-missing-meta": "SUCCESS",
@@ -147,8 +155,8 @@
       "sep-2575-server-honors-notification-filter": "SUCCESS",
       "sep-2575-server-identifies-in-result-meta": "SUCCESS",
       "sep-2575-server-implements-discover": "SUCCESS",
-      "sep-2575-server-no-log-without-loglevel": "FAILURE",
-      "sep-2575-server-rejects-undeclared-capability": "FAILURE",
+      "sep-2575-server-no-log-without-loglevel": "SUCCESS",
+      "sep-2575-server-rejects-undeclared-capability": "SUCCESS",
       "sep-2575-server-sends-prompts-list-changed-on-subscription": "SUCCESS",
       "sep-2575-server-sends-subscription-ack": "SUCCESS",
       "sep-2575-server-sends-tools-list-changed-on-subscription": "SUCCESS",

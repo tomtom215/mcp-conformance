@@ -111,8 +111,15 @@ impl EverythingServer {
     pub(super) async fn prompt(
         &self,
         request: GetPromptRequestParams,
-        context: RequestContext<RoleServer>,
+        mut context: RequestContext<RoleServer>,
     ) -> Result<GetPromptResponse, McpError> {
+        // `PromptContext` has no place for the SEP-2322 retry fields, so they
+        // travel in the request's extensions; a prompt that asks for input
+        // reads them from there (`interactive::Retry`).
+        context.extensions.insert(crate::interactive::Retry {
+            state: request.request_state,
+            responses: request.input_responses,
+        });
         let prompt_context = PromptContext::new(self, request.name, request.arguments, context);
         self.prompt_router.get_prompt(prompt_context).await
     }
@@ -190,6 +197,31 @@ mod tests {
                 .len(),
             1
         );
+    }
+
+    #[test]
+    fn the_sep_2322_and_sep_2575_diagnostics_are_offered_only_where_they_can_answer() {
+        // Each returns an `InputRequiredResult` or refuses with `-32021`,
+        // neither of which `2025-11-25` defines; the legacy catalogue is the
+        // one the official suite's `2025-11-25` scenarios were written against
+        // and gains nothing.
+        let legacy = EverythingServer::serving(ServedRevision::V2025_11_25);
+        let stateless = EverythingServer::serving(ServedRevision::V2026_07_28);
+        for tool in crate::interactive::diagnostics::INTRODUCED_AT_2026_07_28 {
+            assert!(!legacy.tool_router.has_route(tool), "{tool} at 2025-11-25");
+            assert!(
+                stateless.tool_router.has_route(tool),
+                "{tool} at 2026-07-28"
+            );
+            let listed = stateless.tools_page(None).unwrap().tools;
+            assert!(
+                listed.iter().any(|listed| listed.name == tool),
+                "{tool} must be on the first page, where the suite reads it"
+            );
+        }
+        let prompt = "test_input_required_result_prompt";
+        assert!(!legacy.prompt_router.has_route(prompt));
+        assert!(stateless.prompt_router.has_route(prompt));
     }
 
     #[test]

@@ -46,7 +46,7 @@ async fn swept() -> SweepReport {
         .serve(client_io)
         .await
         .expect("host initializes");
-    let report = sweep::run(client.peer()).await;
+    let report = sweep::run(&client).await;
     let _ = client.cancel().await;
     report
 }
@@ -210,7 +210,7 @@ async fn the_sweep_uses_only_what_the_server_declared() {
         .serve(client_io)
         .await
         .expect("host initializes");
-    let report = sweep::run(client.peer()).await;
+    let report = sweep::run(&client).await;
     let _ = client.cancel().await;
 
     assert_eq!(report.errors(), 0, "{:?}", report.steps);

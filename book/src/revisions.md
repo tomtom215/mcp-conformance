@@ -165,17 +165,18 @@ usually are.
 
 - The reference server serves the stateless surface with
   `--protocol-version 2026-07-28`, and the official suite's 37 `2026-07-28`
-  scenarios (`0.2.0`) score **95 passing / 14 failing** against it, with two
-  warnings. The fourteen are one gap: `0.2.0` added SEP-2322
-  `InputRequiredResult` scenarios and widened `server-stateless`, and they call
-  diagnostic tools the reference server does not have yet (`test_input_required_result_*`,
-  `test_missing_capability` and four more), so each reports *tool not found*.
-  The 42 checks the suite's `alpha.12` had all still pass.
+  scenarios (`0.2.0`) score **119 passing / 0 failing** against it, with no
+  warnings. `0.2.0` added SEP-2322 `InputRequiredResult` scenarios and widened
+  `server-stateless`; the diagnostic tools they call
+  (`test_input_required_result_*`, `test_missing_capability` and two more, plus
+  the prompt `test_input_required_result_prompt`) exist at this revision only,
+  and the `requestState` they issue is integrity-protected. The 42 checks the
+  suite's `alpha.12` had all still pass.
 - Nine committed captures — a conforming session over each transport, a *probe*
   session of deliberately malformed requests, the official runner's two, and
   four of the official SDKs' own conformance servers
   ([the cross-SDK matrix](sdk-matrix.md)) — evidence
-  **149 of the 201 judgeable clauses** between them. What no capture
+  **152 of the 201 judgeable clauses** between them. What no capture
   reaches is named, one clause at a time, in [the corpus chapter](corpus.md).
 - The project's CI re-runs that measurement weekly and **ratchets** it against a
   committed baseline: any change in either direction fails the build, so a

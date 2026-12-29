@@ -99,6 +99,21 @@ tokio-stream = ">=0.1.9, <0.2"
 # let-else (needs the syn-2 tracing-attributes line) and newer `Value` impls;
 # 0.1.41 is the empirically verified building floor.
 tracing = ">=0.1.41, <0.2"
+# SEP-2322's `requestState` is integrity-protected (MRTR-008): HMAC-SHA256
+# (FIPS 198-1 over FIPS 180-4) with a per-process key from the OS CSPRNG, so a
+# state this server did not issue is refused with `-32602`
+# (`interactive/mrtr/state.rs`). `sha2` and `digest` were already in the lock
+# (oauth2, under the reference host's `oauth` feature); `hmac` 0.12 is the
+# RustCrypto MAC over that same `digest` 0.10 line, and `getrandom` 0.4 the
+# OS-randomness crate rmcp's tree already carries. `hmac` is the one crate
+# new to the lock; no duplicate versions.
+hmac = { version = ">=0.12.1, <0.13", default-features = false }
+sha2 = { version = ">=0.10.9, <0.11", default-features = false }
+getrandom = { version = ">=0.4.4, <0.5" }
+# The state's payload rides base64url (RFC 4648 §5, unpadded) so a state is
+# one opaque token with nothing to escape inside a JSON string; the same
+# range and version as mcp-conformance-cli's.
+base64 = { version = ">=0.22.1, <0.24", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 # In-process protocol round-trips: a real rmcp client drives the server over

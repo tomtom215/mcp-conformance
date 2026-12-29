@@ -22,6 +22,33 @@ stated again in its entry.
 
 ### Added
 
+- **The everything server answers every `2026-07-28` scenario the official suite `0.2.0`
+  has: 119 passing, 0 failing, 0 warnings over 37 scenarios** (`conformance/draft-readiness.json`,
+  from 95 / 14 / 2 when the pin moved). The fourteen called diagnostic tools the server did
+  not have; it has them now, at `2026-07-28` only (`crates/mcp-everything-server/src/
+  interactive/diagnostics.rs`): the eight SEP-2322 `test_input_required_result_*` tools and
+  the prompt `test_input_required_result_prompt`, each returning the `InputRequiredResult`
+  its scenario prescribes (keys, messages, schemas, `maxTokens`) and completing on the retry
+  with the text the scenario reads; and SEP-2575's `test_missing_capability` (`-32021`
+  naming `sampling`, HTTP 400), `test_streaming_elicitation` and `test_logging_tool`.
+  `test_trigger_tool_change` and `test_trigger_prompt_change` were not added: their checks
+  pass by the subscription's own announcement. Underneath, the MRTR seam
+  (`interactive/mrtr.rs`) asks for several inputs in one result, validates each answer
+  against rmcp's result type for its method (`-32602` for a `12345` where an `ElicitResult`
+  belongs), re-asks only what is missing (MRTR-024) and accepts `roots/list`; and the
+  `requestState` it issues is now integrity-protected (MRTR-007, MRTR-008): HMAC-SHA-256
+  under a 32-byte per-process key from the OS CSPRNG over a base64url payload carrying the
+  tool, the round and the answers so far (`mrtr/state.rs`), so a later round builds on
+  earlier ones without re-asking and a state the server did not issue — the suite appends
+  `-TAMPERED` — is refused with `-32602` before anything in it is read. The reference
+  host's sweep fetches prompts through `RunningService::get_prompt`, so a prompt that
+  answers `input_required` is completed round by round like a tool (`Peer::get_prompt`
+  reported that answer as unexpected). The three `2026-07-28` draft captures are
+  re-recorded with the new tools and the prompt in the sweep (`corpus/draft/captured/`),
+  the goldens re-blessed; the exerciser test that calls every tool of the modern server
+  raises its `--max-tool-calls` past the default 25, which 30 tools exceed. New manifest dependencies of
+  `mcp-everything-server`: `hmac >= 0.12.1` (new to the lock), `sha2 >= 0.10.9`,
+  `getrandom >= 0.4.4`, `base64 >= 0.22.1` (all three already in the tree).
 - **The official suite's `json-schema-2020-12-preservation` client scenario passes.**
   `0.2.0` lists it for `2025-11-25`; the reference host now has a plan for it (SEP-1613,
   SEP-2106): list the tools, find `json_schema_2020_12_tool`, and call `json_schema_echo`
@@ -69,13 +96,11 @@ stated again in its entry.
   `server-session-lifecycle`); the reference host passes the five protocol scenarios and
   all twenty-eight `auth/*` scenarios, so `conformance/expected-failures.yaml` is empty —
   `auth/2025-03-26-oauth-metadata-backcompat`, its one entry at `0.1.16`, passes against
-  the `0.2.0` fixture; the `2026-07-28` ratchet is re-recorded at **95 passing, 14 failing,
-  2 warnings over 37 scenarios** (`conformance/draft-readiness.json`). The fourteen are a
-  single gap: `0.2.0`'s SEP-2322 `InputRequiredResult` scenarios and its wider
-  `server-stateless` call diagnostic tools the everything server does not have
-  (`test_input_required_result_*`, `test_missing_capability`, `test_streaming_elicitation`,
-  `test_logging_tool`, `test_trigger_tool_change`, `test_trigger_prompt_change`), and each
-  reports *tool not found*. Every check `alpha.12` had still passes.
+  the `0.2.0` fixture; the `2026-07-28` ratchet, first re-recorded at 95 / 14 / 2 (passing /
+  failing / warnings) over 37 scenarios — the fourteen all one gap, `0.2.0`'s SEP-2322
+  `InputRequiredResult` scenarios and its wider `server-stateless` calling diagnostic tools
+  the everything server did not have — now reads **119 passing, 0 failing** with those tools
+  added (under *Added*). Every check `alpha.12` had still passes.
 - **The one explained server-side agreement divergence moved scenarios.** Upstream
   conformance#338 (the `dns-rebinding-protection` probe never sent
   `notifications/initialized`) was fixed in `0.2.0`; the same omission now comes from

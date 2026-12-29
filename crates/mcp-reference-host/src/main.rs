@@ -358,7 +358,7 @@ async fn agent_run(
         // After the loop, not before: the sweep reads resources the tools may
         // have changed, and a recording is easier to follow when the
         // discovery-driven half sits on one side of the tool calls.
-        render::sweep(&sweep::run(client.peer()).await);
+        render::sweep(&sweep::run(&client).await);
     }
     if extras.cancel {
         // Last, so the cancellation stands over nothing the other phases need:

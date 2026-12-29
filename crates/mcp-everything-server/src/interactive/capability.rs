@@ -22,7 +22,7 @@
 
 use rmcp::RoleServer;
 use rmcp::model::{
-    ClientCapabilities, ElicitationCapability, ErrorData, SamplingCapability,
+    ClientCapabilities, ElicitationCapability, ErrorData, RootsCapabilities, SamplingCapability,
     UrlElicitationCapability,
 };
 use rmcp::service::RequestContext;
@@ -45,6 +45,8 @@ pub(super) enum Required {
     /// declares: "Servers MUST NOT send elicitation requests with modes that
     /// are not supported by the client" (`client/elicitation`, 2025-11-25).
     UrlElicitation,
+    /// `roots/list`.
+    Roots,
 }
 
 impl Required {
@@ -54,6 +56,7 @@ impl Required {
             Self::Sampling => "sampling",
             Self::Elicitation => "elicitation",
             Self::UrlElicitation => "elicitation.url",
+            Self::Roots => "roots",
         }
     }
 
@@ -66,6 +69,7 @@ impl Required {
                 .elicitation
                 .as_ref()
                 .is_some_and(|elicitation| elicitation.url.is_some()),
+            Self::Roots => declared.roots.is_some(),
         }
     }
 
@@ -83,6 +87,7 @@ impl Required {
                 required.elicitation =
                     Some(ElicitationCapability::new().with_url(UrlElicitationCapability::new()));
             }
+            Self::Roots => required.roots = Some(RootsCapabilities::default()),
         }
         required
     }
@@ -105,7 +110,7 @@ pub(super) fn require(
 }
 
 /// The error a server owes a client that asked for something it cannot answer.
-fn refusal(revision: ServedRevision, required: Required) -> ErrorData {
+pub(super) fn refusal(revision: ServedRevision, required: Required) -> ErrorData {
     if revision.is_stateless() {
         // BASE-035: `-32021`, and `data.requiredCapabilities` naming what is
         // missing. The client has no session to renegotiate, so the error body

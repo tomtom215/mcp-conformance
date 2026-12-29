@@ -302,12 +302,21 @@ pub(crate) fn all_tools(revision: ServedRevision) -> ToolRouter<EverythingServer
         + EverythingServer::tool_router_notifying()
         + EverythingServer::tool_router_interactive()
         + EverythingServer::tool_router_reconnection()
-        + EverythingServer::tool_router_second_page();
+        + EverythingServer::tool_router_second_page()
+        + EverythingServer::tool_router_input_required()
+        + EverythingServer::tool_router_sep2575();
     let mut routed = routed.with_route(json_schema_2020_12_route());
-    for tool in RETIRED_AT_2026_07_28 {
-        if revision.is_stateless() {
-            routed.remove_route(tool);
-        }
+    // Each revision lists only what it can answer: the retired tools would
+    // put a message on the wire `2026-07-28` has no place for, and the
+    // introduced ones return an `InputRequiredResult` `2025-11-25` does not
+    // define.
+    let withheld: &[&str] = if revision.is_stateless() {
+        &RETIRED_AT_2026_07_28
+    } else {
+        &crate::interactive::diagnostics::INTRODUCED_AT_2026_07_28
+    };
+    for tool in withheld {
+        routed.remove_route(tool);
     }
     routed
 }

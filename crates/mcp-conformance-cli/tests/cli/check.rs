@@ -66,8 +66,18 @@ fn a_modern_http_server_is_exercised_and_the_exerciser_itself_breaks_no_clause()
     let address = serve(&runtime, ServedRevision::V2026_07_28);
     let dir = scratch("check-http-modern");
     let (trace, summary) = (dir.join("t.jsonl"), dir.join("s.json"));
+    // The modern server lists more tools than the default call budget (25)
+    // admits, so the budget is raised: this test is about every tool being
+    // exercised, and the budget has its own test below.
     let output = binary()
-        .args(["check", "--no-probes", "--call-all", "--url"])
+        .args([
+            "check",
+            "--no-probes",
+            "--call-all",
+            "--max-tool-calls",
+            "50",
+            "--url",
+        ])
         .arg(format!("http://{address}/mcp"))
         .arg("-o")
         .arg(&trace)
@@ -122,9 +132,14 @@ fn a_modern_http_server_is_exercised_and_the_exerciser_itself_breaks_no_clause()
 /// What the summary of a `--call-all` run against the everything server
 /// says of its prompts and of the tools that answer with an error.
 fn prompts_and_errors_are_accounted_for(summary: &Value) {
-    // The everything server lists five prompts, two of which require
-    // arguments: those two are named and left, the other three fetched.
-    assert_eq!(summary["prompts"]["exercised"], 3, "{summary}");
+    // The everything server lists six prompts at 2026-07-28, two of which
+    // require arguments: those two are named and left, the other four
+    // fetched. One of the four asks for client input through an
+    // `InputRequiredResult` and, this client declaring no capability,
+    // answers with a `-32021` error: counted, as an error.
+    assert_eq!(summary["prompts"]["listed"], 6, "{summary}");
+    assert_eq!(summary["prompts"]["exercised"], 4, "{summary}");
+    assert_eq!(summary["prompts"]["errors"], 1, "{summary}");
     let mut left = names(summary, "requires arguments");
     left.sort();
     assert_eq!(

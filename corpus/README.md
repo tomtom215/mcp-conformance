@@ -408,9 +408,9 @@ golden diff, not something to do casually.
 |---|---|
 | Client | This workspace's `mcp-reference-host`, on rmcp's stateless client lifecycle |
 | Server | `mcp-everything-server --transport stdio --protocol-version 2026-07-28` |
-| Recorded by | The host's own `--trace-dir` capture, during `cargo xtask draft-capture`, 2026-10-13 |
-| Contents | `server/discover`, a full `subscriptions/listen` lifecycle, an 18-tool sweep with four MRTR rounds (three elicitations and one sampling), and a discovery-driven sweep of everything that is not a tool: `resources/{list,templates/list,read}`, `prompts/{list,get}` for all five prompts, `completion/complete`, and one read of a URI the catalog does not contain. Every listing is followed to its last page: the server serves each in two, the suite's catalogue first and the rest — icons, annotations, a `resource_link` result, an audio prompt, `x-mcp-header` designations — behind a `nextCursor`. Every call carries a W3C `traceparent` in its `_meta` (BASE-040), and the session closes with a `notifications/cancelled` naming a request the server had already answered, then one more call the server *may* answer — the only shape a recording can take for a MUST NOT (TRAN-123/TRAN-124) |
-| Our verdict | **110 pass, 0 fail, 0 warn**, 91 not observed, 301 excluded |
+| Recorded by | The host's own `--trace-dir` capture, during `cargo xtask draft-capture`, 2026-10-13; re-recorded 2026-12-29 when the SEP-2322 and SEP-2575 diagnostic tools landed |
+| Contents | `server/discover`, a full `subscriptions/listen` lifecycle, a sweep of all 30 listed tools (both pages) with fourteen MRTR rounds — elicitations, samplings, `roots/list`, one tool asking for three inputs at once, `test_input_required_result_multi_round` asking twice, every ask answered on the retry — a fifteenth round for the prompt below, and a discovery-driven sweep of everything that is not a tool: `resources/{list,templates/list,read}`, `prompts/{list,get}` for all six prompts (the sixth, `test_input_required_result_prompt`, answers `input_required` and is completed on the retry), `completion/complete`, and one read of a URI the catalog does not contain. Every listing is followed to its last page: the server serves each in two, the suite's catalogue first and the rest — icons, annotations, a `resource_link` result, an audio prompt, `x-mcp-header` designations — behind a `nextCursor`. Every call carries a W3C `traceparent` in its `_meta` (BASE-040), and the session closes with a `notifications/cancelled` naming a request the server had already answered, then one more call the server *may* answer — the only shape a recording can take for a MUST NOT (TRAN-123/TRAN-124) |
+| Our verdict | **113 pass, 0 fail, 0 warn**, 88 not observed, 301 excluded |
 
 **It is the only capture that exercises `subscriptions/listen`.** The official
 suite drives no subscription, so the four judged `SUBS` clauses — and BASE-039,
@@ -488,9 +488,9 @@ the transport keeps it unobserved here.
 |---|---|
 | Client | The same `mcp-reference-host`, driving the identical session over Streamable HTTP |
 | Server | `mcp-everything-server --transport http --protocol-version 2026-07-28` |
-| Recorded by | **The server's tap**, during `cargo xtask draft-capture`, 2026-10-13 |
-| Contents | 195 events — the session's 103 messages plus 92 `http` events carrying status and headers, the `Mcp-Param-Region`/`Mcp-Param-Limit` pair rmcp mirrors for the designated tool among them |
-| Our verdict | **125 pass, 0 fail, 0 warn**, 76 not observed, 301 excluded |
+| Recorded by | **The server's tap**, during `cargo xtask draft-capture`, 2026-10-13; re-recorded 2026-12-29 with the stdio capture |
+| Contents | 292 events — the session's 152 messages plus 140 `http` events carrying status and headers, the `Mcp-Param-Region`/`Mcp-Param-Limit` pair rmcp mirrors for the designated tool among them |
+| Our verdict | **128 pass, 0 fail, 0 warn**, 73 not observed, 301 excluded |
 
 **Recorded by the server, not the host, and that is the whole point.** The
 host's recorder sits at rmcp's `Transport` seam, which carries protocol
@@ -503,7 +503,7 @@ in the corpus that can bear on them at all. Same session, both ends, one file
 each: the difference between the two reports is attributable to the transport
 and to nothing else.
 
-At 125 of the 201 judgeable clauses it is the best-covered capture here, and
+At 128 of the 201 judgeable clauses it is the best-covered capture here, and
 the fourteen it gained on 2026-10-13 are the server's own doing: the second
 pages carry the pagination clauses (`CACH-015`/`CACH-016`), the audio prompt
 (`PROM-017`), and a tool designating three arguments for `Mcp-Param-*`
@@ -622,17 +622,17 @@ read as a specimen instead.
 | `official-suite-2026-07-28-scenarios` | 71 | 70 | 0 | 1 | 130 |
 | `official-suite-2026-07-28-stateless` | 71 | 71 | 0 | 0 | 130 |
 | `probe-2026-07-28-http` | 85 | 73 | 11 | 1 | 116 |
-| `reference-host-2026-07-28-http` | 125 | 125 | 0 | 0 | 76 |
-| `reference-host-2026-07-28-stdio` | 110 | 110 | 0 | 0 | 91 |
+| `reference-host-2026-07-28-http` | 128 | 128 | 0 | 0 | 73 |
+| `reference-host-2026-07-28-stdio` | 113 | 113 | 0 | 0 | 88 |
 | `sdk-go-2026-07-28` | 83 | 78 | 4 | 1 | 118 |
 | `sdk-python-2026-07-28` | 65 | 65 | 0 | 0 | 136 |
 | `sdk-rust-2026-07-28` | 74 | 73 | 0 | 1 | 127 |
 | `sdk-typescript-v2-2026-07-28` | 73 | 73 | 0 | 0 | 128 |
-| **Union** | **149** | | | | **52** |
+| **Union** | **152** | | | | **49** |
 
-Across all 9 captures, **149 of the 201 judgeable clauses** are evidenced by at least one recording. Each capture's own judged count is what *that* recording carried subject matter for; everything else it reports *not observed* rather than counting it as a pass.
+Across all 9 captures, **152 of the 201 judgeable clauses** are evidenced by at least one recording. Each capture's own judged count is what *that* recording carried subject matter for; everything else it reports *not observed* rather than counting it as a pass.
 
-The 52 clauses no capture reaches: `AUTH-091`, `AUTH-097`, `AUTH-121`, `AUTH-123`, `AUTH-124`, `AUTH-126`, `AUTH-127`, `AUTH-129`, `AUTH-130`, `AUTH-131`, `AUTH-132`, `AUTH-133`, `AUTH-141`, `AUTH-142`, `AUTH-190`, `AUTH-191`, `CANC-003`, `CANC-011`, `COMP-008`, `DISC-002`, `ELIC-064`, `ELIC-065`, `MRTR-024`, `PAGE-011`, `PROM-019`, `RES-019`, `ROOT-013`, `ROOT-014`, `ROOT-018`, `SAMP-026`, `SAMP-029`, `SAMP-030`, `SAMP-031`, `SAMP-032`, `SAMP-033`, `SAMP-042`, `TOOL-035`, `TOOL-046`, `TRAN-052`, `TRAN-061`, `TRAN-062`, `TRAN-070`, `TRAN-083`, `TRAN-084`, `TRAN-090`, `TRAN-091`, `TRAN-096`, `TRAN-101`, `TRAN-103`, `TRAN-128`, `TRAN-132`, `TRAN-133`.
+The 49 clauses no capture reaches: `AUTH-091`, `AUTH-097`, `AUTH-121`, `AUTH-123`, `AUTH-124`, `AUTH-126`, `AUTH-127`, `AUTH-129`, `AUTH-130`, `AUTH-131`, `AUTH-132`, `AUTH-133`, `AUTH-141`, `AUTH-142`, `AUTH-190`, `AUTH-191`, `CANC-003`, `CANC-011`, `COMP-008`, `DISC-002`, `ELIC-064`, `ELIC-065`, `MRTR-024`, `PAGE-011`, `PROM-019`, `RES-019`, `SAMP-026`, `SAMP-029`, `SAMP-030`, `SAMP-031`, `SAMP-032`, `SAMP-033`, `SAMP-042`, `TOOL-035`, `TOOL-046`, `TRAN-052`, `TRAN-061`, `TRAN-062`, `TRAN-070`, `TRAN-083`, `TRAN-084`, `TRAN-090`, `TRAN-091`, `TRAN-096`, `TRAN-101`, `TRAN-103`, `TRAN-128`, `TRAN-132`, `TRAN-133`.
 <!-- draft-coverage:end -->
 
 The probe session closed the largest group — the rejection rules — and the

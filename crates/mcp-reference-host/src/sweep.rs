@@ -25,7 +25,7 @@
 //! sweep worth pointing at an implementation that is not ours.
 
 use rmcp::model::{GetPromptRequestParams, Prompt, ReadResourceRequestParams, ServerCapabilities};
-use rmcp::service::{Peer, RoleClient};
+use rmcp::service::{Peer, RoleClient, RunningService, Service};
 use serde_json::{Map, Value};
 
 #[cfg(test)]
@@ -102,24 +102,31 @@ impl SweepReport {
 /// did not negotiate is the client's own violation (`LIFE-009` at
 /// `2025-11-25`), and a sweep that recorded one would report the host for
 /// conduct the host chose. Each undeclared group is recorded as skipped.
-pub async fn run(peer: &Peer<RoleClient>) -> SweepReport {
+///
+/// Takes the running service, as [`crate::run::run`] does, for the same
+/// reason: `RunningService::get_prompt` drives SEP-2322's MRTR rounds when a
+/// prompt answers `input_required`, where `Peer::get_prompt` reports that
+/// answer as an unexpected response and the prompt goes unfetched.
+pub async fn run<S: Service<RoleClient>>(client: &RunningService<RoleClient, S>) -> SweepReport {
     let mut report = SweepReport::default();
-    let info = peer.peer_info();
-    let declared = Declared::of(info.as_deref().map(|info| &info.capabilities));
+    let declared = {
+        let info = client.peer().peer_info();
+        Declared::of(info.as_deref().map(|info| &info.capabilities))
+    };
     let resource = if declared.resources {
-        sweep_resources(peer, &mut report).await
+        sweep_resources(client.peer(), &mut report).await
     } else {
         report.skip("resources/*", "resources");
         None
     };
     let prompts = if declared.prompts {
-        sweep_prompts(peer, resource.as_deref(), &mut report).await
+        sweep_prompts(client, resource.as_deref(), &mut report).await
     } else {
         report.skip("prompts/*", "prompts");
         Vec::new()
     };
     if declared.completions {
-        sweep_completion(peer, prompts.as_slice(), &mut report).await;
+        sweep_completion(client.peer(), prompts.as_slice(), &mut report).await;
     } else {
         report.skip("completion/complete", "completions");
     }
@@ -241,13 +248,15 @@ fn substitute(template: &str) -> Option<String> {
 /// `prompts/list`, then `prompts/get` for each prompt it named.
 ///
 /// Returns the listing so the completion step can address a real prompt
-/// argument rather than a guessed one.
-async fn sweep_prompts(
-    peer: &Peer<RoleClient>,
+/// argument rather than a guessed one. A prompt that answers
+/// `input_required` is completed through the host's own handlers, round by
+/// round, before its message count is recorded.
+async fn sweep_prompts<S: Service<RoleClient>>(
+    client: &RunningService<RoleClient, S>,
     resource: Option<&str>,
     report: &mut SweepReport,
 ) -> Vec<Prompt> {
-    let listed = match peer.list_all_prompts().await {
+    let listed = match client.peer().list_all_prompts().await {
         Ok(prompts) => prompts,
         Err(error) => {
             report.record("prompts/list", Err(error.to_string()));
@@ -258,7 +267,7 @@ async fn sweep_prompts(
     for prompt in &listed {
         let mut params = GetPromptRequestParams::new(prompt.name.clone());
         params.arguments = Some(prompt_arguments(prompt, resource));
-        let outcome = peer
+        let outcome = client
             .get_prompt(params)
             .await
             .map(|result| format!("{} message(s)", result.messages.len()))

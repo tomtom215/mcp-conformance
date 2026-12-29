@@ -97,3 +97,17 @@ fn url_mode_needs_its_own_declaration() {
         serde_json::json!({ "elicitation": { "url": {} } })
     );
 }
+
+#[test]
+fn the_roots_refusal_names_roots_alone() {
+    // The SEP-2322 `roots/list` ask needs the `roots` capability, and the
+    // refusal must ask for exactly that — not for the whole trio the suite's
+    // default envelope happens to declare.
+    let required = required_capabilities(ServedRevision::V2026_07_28, Required::Roots);
+    assert_eq!(required, serde_json::json!({ "roots": {} }));
+    // SEP-2577 deprecates Roots; `2026-07-28` still defines it.
+    #[allow(deprecated)]
+    let declared = ClientCapabilities::builder().enable_roots().build();
+    assert!(Required::Roots.declared_in(&declared));
+    assert!(!Required::Roots.declared_in(&ClientCapabilities::default()));
+}
