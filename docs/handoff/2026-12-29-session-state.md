@@ -10,20 +10,21 @@ it when its items are done or moved there. It replaces the 2026-11-19 handoff (l
 "Not done".
 
 Branch: `claude/wizardly-darwin-39p2yp`, on `origin`, from `main` after `0.7.1`. One session,
-one commit, on 2026-12-29. The request: audit what the project is and claims, bring dependencies,
+three commits, on 2026-12-29: the work, then two fixes CI asked for (the rustls floor; the
+semver declaration, twenty screenshot baselines and one stale falsifier). The request: audit what the project is and claims, bring dependencies,
 toolchain and the official suite to their state as of 2026-12-28, and complete what that
 exposes, with every figure traced to a command.
 
 ## Do this first
 
-1. **Read CI for the one commit on this branch.** Everything below was verified locally on
-   Linux x86_64 (the gates, the three clippy legs on 1.101.0 and on 1.88.0, the test suite,
-   rustdoc, `cargo deny`); the Windows and macOS legs, the floors job (nightly is not installed
-   here) and the cross-architecture job were not run. If the floors job fails, the manifests
-   changed this session are `http >= 1.2` (reference host, now feature `http` rather than
-   `oauth`), `nix >= 0.32`, `jsonschema >= 0.60.1, < 0.68`, `rmcp >= 3.17.0, < 4`,
-   `rustls >= 0.23.48` (the first push's floors run failed below it: the `deprecated`
-   expectation in `connect.rs` is unfulfilled at `0.23.46`).
+1. **CI is green on the branch head (`1a3aa7f9`): 34 of 34 checks, read from the API on
+   2026-12-29.** That covers the Windows and macOS clippy and test legs, the floors job
+   (which failed on the first push below `rustls 0.23.48`, where the `deprecated`
+   expectation in `connect.rs` is unfulfilled; the floor moved), semver, visual, the
+   conformance job and the rest. The cross-architecture job is on the schedule, not on push,
+   and was not run. Manifests changed this session: `http >= 1.2` (reference host, now
+   feature `http` rather than `oauth`), `nix >= 0.32`, `jsonschema >= 0.60.1, < 0.68`,
+   `rmcp >= 3.17.0, < 4`, `rustls >= 0.23.48`.
 2. **The everything server's next work item is fixed by measurement:** the official suite
    `0.2.0` scores it **95 passing / 14 failing / 2 warnings over 37 `2026-07-28` scenarios**
    (`conformance/draft-readiness.json`), and the fourteen are one cause, the SEP-2322 and
@@ -95,10 +96,8 @@ Figures are from the commands named; the gate logs are not committed.
 - **The `2026-07-28` client lifecycle in the reference host** (stateless `server/discover`,
   per-request `_meta`), which would let the eleven `2026-07-28` `auth/*` scenarios run at
   their own revision and open a client-side draft ratchet. Not started.
-- **A floors (minimal-versions) run.** Nightly is not installed in this environment. The
-  manifest changes are listed in item 1.
-- **Windows and macOS legs, cross-architecture job.** Not run here; the QEMU binary names
-  were changed from the Debian package's file list, not from a run.
+- **The cross-architecture job.** Scheduled, not run on push; the QEMU binary names were
+  changed from the Debian package's file list, not from a run.
 - Carried from the 2026-11-19 handoff, still open: `check`'s end-to-end tests on Windows
   (`#[cfg(unix)]`); the truth pass over ADR-0009/0011 and the charter's five-artifact
   description; `prober` and the stale exclusion rationales; `reuse lint` as a CI job.
